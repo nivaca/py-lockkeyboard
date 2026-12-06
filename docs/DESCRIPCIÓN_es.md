@@ -1,0 +1,49 @@
+# py-lockkeyboard 0.1.0: descripción
+
+## Análisis
+
+py-lockkeyboard es una ventana pequeña que bloquea el teclado un rato, para limpiarlo sin escribir nada por accidente. Lo hizo Nicolas Vaughan en diciembre de 2026, para su propio escritorio: un teclado necesita un trapo de vez en cuando, y apagar el computador para eso es demasiado.
+
+Los requisitos fueron pocos. Una ventana de Tkinter con una cuenta regresiva de 30 segundos (o lo que se elija), durante la cual el teclado no hace nada; un botón para cancelar con el ratón y otro para sumar una vuelta más de 30 segundos. Al terminar la cuenta, el teclado vuelve solo y la ventana se cierra. El ratón tiene que seguir andando en todo momento, porque es la única manera de cancelar.
+
+## Diseño
+
+Son dos procesos. La ventana (`app.py`) muestra el reloj y los botones; el ayudante (`grabber.py`) toma los teclados y los tiene mientras dura la cuenta. Se separaron porque tomar un dispositivo de entrada pide permisos que la ventana no debe tener: solo el ayudante corre como administrador, cuando hace falta, y no usa más que la biblioteca estándar.
+
+Se hablan por una tubería, una línea por mensaje. El ayudante dice qué dispositivos tomó (`device RUTA NOMBRE`), luego `locked N`, y al final `released`; los fallos van como `error TEXTO`. La ventana le manda `deadline SEGUNDOS` cada vez que se suma una vuelta, y `release` al terminar. El fin de la tubería también lo hace soltar todo, y el ayudante tiene un plazo propio (el tiempo del reloj más diez segundos), de modo que ni una ventana colgada puede dejar el teclado bloqueado.
+
+Los demás módulos son pequeños: `countdown.py` lleva la cuenta regresiva, aparte de Tk, y `interface.py` traduce los textos de la ventana.
+
+## Implementación
+
+Está escrito en Python 3.14, con la biblioteca estándar y Tkinter (ttk) para la ventana. Tiene seis archivos en `src/` (unas 700 líneas).
+
+### El bloqueo
+
+Tk puede tomar el teclado para su ventana, pero solo en X11; en Wayland, donde corre el escritorio del autor (KDE), un programa no puede quitarle el teclado al compositor, y `xinput disable` tiene el mismo límite. Lo que funciona en los dos está un nivel más abajo, en el núcleo: la petición `EVIOCGRAB` sobre `/dev/input/eventN` le da a un solo archivo abierto todos los eventos del dispositivo. Cuando ese archivo se cierra, por la razón que sea, el dispositivo queda libre otra vez.
+
+Si la cuenta puede leer los dispositivos (está en el grupo `input`), la ventana corre el ayudante directamente; si no, por `pkexec`, que pide la contraseña de administrador. El ayudante corre como archivo suelto (`python3 -I grabber.py`), sin importar nada del paquete.
+
+### Qué es un teclado
+
+`/proc/bus/input/devices` describe cada dispositivo con sus tipos de evento y sus teclas, como mapas de bits. Tomar todo lo que tiene el manejador kbd era demasiado: entraban los botones de encendido, las teclas especiales del portátil y la interfaz «Consumer Control» del receptor Logitech, que lleva la rueda horizontal del ratón. Quedó otra regla: un teclado de verdad tiene repetición de teclas, las teclas Q, A, Z, Intro y Espacio, y ningún eje; del mismo aparato (el mismo `Phys` sin su última parte) se toman también las interfaces con teclas y sin ejes, como las multimedia. `--list` muestra la elección sin bloquear nada.
+
+### La tecla de la contraseña
+
+El Intro que confirma la contraseña puede seguir pulsado cuando empieza el bloqueo, y una tecla tomada a medio pulsar queda repitiéndose en el escritorio. Por eso el ayudante espera, hasta tres segundos, a que no haya ninguna tecla abajo (`EVIOCGKEY`) antes de tomar los dispositivos.
+
+### La ventana
+
+Un reloj grande (M:SS), una barra de progreso, una línea de estado, los nombres de lo bloqueado y dos botones: «+30 s» (la vuelta, que sigue a `--lap`) y «Desbloquear ya». Cerrar la ventana es lo mismo que desbloquear. La cuenta empieza cuando el ayudante dice `locked`, no al abrir la ventana, porque la contraseña puede tardar. La interfaz está en inglés y en español, según el idioma del sistema.
+
+## Validación
+
+Hay 25 pruebas en cuatro archivos, que `tools/test.py` corre en paralelo, cada archivo en un proceso propio. Revisan la lectura de la lista de dispositivos (con una muestra real del equipo del autor), la elección de teclados y de sus interfaces extra, el protocolo del ayudante (soltar, fin de la entrada, plazo vencido y plazo nuevo, líneas malas), que el ayudante arranque como archivo suelto, la cuenta regresiva y sus vueltas, las traducciones y la ventana misma, en una pantalla virtual (Xvfb) con un ayudante falso: bloquear, sumar una vuelta, desbloquear, el fin del tiempo y una contraseña cancelada. El bloqueo real, que pide la contraseña y un teclado de verdad, queda fuera de las pruebas.
+
+## Plataforma
+
+Funciona en Linux, con Wayland o con X11, porque el bloqueo lo hace el núcleo. Necesita Python 3.14 o posterior con Tkinter (`python3-tkinter` en Fedora) y `pkexec`, de polkit, salvo que la cuenta esté en el grupo `input`. No necesita internet.
+
+## Ambiente
+
+Fue desarrollado en Fedora 45, con KDE Plasma en Wayland, y uv para el entorno de Python. El código está en https://github.com/nivaca/py-lockkeyboard. Se corre desde el código fuente con `uv run py-lockkeyboard`, y con `--seconds N` y `--lap N` se cambian la duración y la vuelta. No guarda configuración: todo va en la línea de comandos. Es software libre, bajo la Licencia Pública General de GNU, versión 3 o posterior.

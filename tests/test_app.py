@@ -1,0 +1,151 @@
+"""Pruebas de la ventana, con un ayudante falso y una pantalla virtual (Xvfb)."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import textwrap
+import time
+
+import pytest
+
+from py_lockkeyboard import app
+from py_lockkeyboard.interface import Texts
+
+# Un ayudante falso: dice que bloqueó y anota lo que recibe
+FAKE = textwrap.dedent("""
+    import sys
+    log = open(sys.argv[1], "a")
+    if sys.argv[2] == "cancel":
+        sys.exit(126)
+    print("device /dev/input/event9 Fake Keyboard", flush=True)
+    print("locked 1", flush=True)
+    for line in sys.stdin:
+        log.write(line); log.flush()
+        if line.strip() == "release":
+            break
+    print("released", flush=True)
+""")
+
+
+@pytest.fixture(scope="module")
+def display():
+    """A display of its own, so that no window shows on the desktop."""
+    if not shutil.which("Xvfb"):
+        pytest.skip("Xvfb is not installed")
+    r, w = os.pipe()
+    xvfb = subprocess.Popen(["Xvfb", "-displayfd", str(w), "-screen", "0", "800x600x24", "-nolisten", "tcp"],
+                            pass_fds=(w,), stderr=subprocess.DEVNULL)
+    os.close(w)
+    number = os.read(r, 64).decode().strip()
+    os.close(r)
+    old = os.environ.get("DISPLAY")
+    os.environ["DISPLAY"] = f":{number}"
+    yield
+    xvfb.terminate()
+    xvfb.wait()
+    if old is None:
+        del os.environ["DISPLAY"]
+    else:
+        os.environ["DISPLAY"] = old
+
+
+@pytest.fixture
+def fake(tmp_path):
+    script = tmp_path / "fake.py"
+    script.write_text(FAKE)
+    log = tmp_path / "log.txt"
+    log.touch()
+    return script, log
+
+
+def make(fake, seconds=30, lap=30, mode="ok"):
+    import tkinter as tk
+
+    script, log = fake
+    root = tk.Tk()
+    window = app.LockWindow(root, seconds, lap, command=lambda deadline: [sys.executable, str(script), str(log), mode],
+                            texts=Texts(use_spanish=False))
+    window.start()
+    return root, window
+
+
+def pump(root, until, limit=5.0) -> None:
+    """Corre el bucle de Tk hasta que se cumpla UNTIL."""
+    end = time.monotonic() + limit
+    while time.monotonic() < end:
+        try:
+            root.update()
+        except Exception:
+            # La ventana ya se cerró
+            return
+        if until():
+            return
+        time.sleep(0.01)
+    raise AssertionError("timed out")
+
+
+def close(root) -> None:
+    try:
+        root.destroy()
+    except Exception:
+        pass
+
+
+def test_lock_lap_and_unlock(display, fake):
+    root, w = make(fake)
+    try:
+        pump(root, lambda: w.state == "locked")
+        assert "Fake Keyboard" in w.detail.cget("text")
+        assert w.clock.cget("text") in ("0:30", "0:29")
+        w.lap_button.invoke()
+        assert w.countdown.remaining() > 50
+        w.unlock_button.invoke()
+        pump(root, lambda: w.state == "done")
+        assert w.status.cget("text") == "Keyboard unlocked."
+    finally:
+        close(root)
+    sent = fake[1].read_text().split("\n")
+    # La vuelta le dio al ayudante un plazo nuevo: lo que queda más el margen
+    assert sent[0].startswith("deadline ") and 65 <= float(sent[0].split()[1]) <= 71
+    assert sent[1] == "release"
+
+
+def test_time_runs_out(display, fake):
+    root, w = make(fake, seconds=1)
+    try:
+        pump(root, lambda: w.state == "done", limit=6)
+        assert w.clock.cget("text") == "0:00"
+    finally:
+        close(root)
+    assert "release" in fake[1].read_text()
+
+
+def test_cancelled_password(display, fake):
+    root, w = make(fake, mode="cancel")
+    try:
+        pump(root, lambda: w.state == "failed")
+        assert "cancelled" in w.status.cget("text")
+        assert str(w.lap_button.cget("state")) == "disabled"
+    finally:
+        close(root)
+
+
+def test_helper_command_direct_or_pkexec(tmp_path):
+    readable = tmp_path / "event0"
+    readable.touch()
+    direct = app.helper_command(40, [str(readable)])
+    assert direct[0] == sys.executable and "-I" in direct and direct[-2:] == ["--deadline", "40"]
+    assert app.helper_command(40, ["/nonexistent/event0"])[0] == "pkexec"
+    # Sin teclados que mirar, también pkexec (el ayudante dirá qué pasa)
+    assert app.helper_command(40, [])[0] == "pkexec"
+
+
+def test_seconds_argument():
+    assert app.seconds_arg("45") == 45
+    for bad in ("0", "3601", "x"):
+        with pytest.raises(argparse.ArgumentTypeError):
+            app.seconds_arg(bad)

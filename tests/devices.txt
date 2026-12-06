@@ -1,0 +1,137 @@
+I: Bus=0019 Vendor=0000 Product=0003 Version=0000
+N: Name="Sleep Button"
+P: Phys=PNP0C0E/button/input0
+S: Sysfs=/devices/platform/PNP0C0E:00/input/input0
+U: Uniq=
+H: Handlers=kbd event0 
+B: PROP=0
+B: EV=3
+B: KEY=4000 0 0
+
+I: Bus=0003 Vendor=046d Product=c548 Version=0111
+N: Name="Logitech USB Receiver"
+P: Phys=usb-0000:00:14.0-3/input0
+S: Sysfs=/devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3:1.0/0003:046D:C548.0001/input/input5
+U: Uniq=
+H: Handlers=sysrq kbd leds event2 
+B: PROP=0
+B: EV=120013
+B: KEY=1000000000007 ff9f207ac14057ff febeffdfffefffff fffffffffffffffe
+B: MSC=10
+B: LED=1f
+
+I: Bus=0003 Vendor=046d Product=c548 Version=0111
+N: Name="Logitech USB Receiver Mouse"
+P: Phys=usb-0000:00:14.0-3/input1
+S: Sysfs=/devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3:1.1/0003:046D:C548.0002/input/input6
+U: Uniq=
+H: Handlers=mouse0 event3 
+B: PROP=0
+B: EV=17
+B: KEY=ffff0000 0 0 0 0
+B: REL=1943
+B: MSC=10
+
+I: Bus=0003 Vendor=046d Product=c548 Version=0111
+N: Name="Logitech USB Receiver Consumer Control"
+P: Phys=usb-0000:00:14.0-3/input1
+S: Sysfs=/devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3:1.1/0003:046D:C548.0002/input/input7
+U: Uniq=
+H: Handlers=kbd event4 
+B: PROP=0
+B: EV=1f
+B: KEY=3f00733fff 0 0 483ffff17aff32d bfd4444600000000 1 130ff38b17d000 677bfad9415fed 19ed68000004400 10000002
+B: REL=1040
+B: ABS=100000000
+B: MSC=10
+
+I: Bus=0003 Vendor=046d Product=c548 Version=0111
+N: Name="Logitech USB Receiver System Control"
+P: Phys=usb-0000:00:14.0-3/input1
+S: Sysfs=/devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3:1.1/0003:046D:C548.0002/input/input8
+U: Uniq=
+H: Handlers=kbd event5 
+B: PROP=0
+B: EV=13
+B: KEY=8000 0 0 0 0 0 0 c000 10000000000000 0
+B: MSC=10
+
+I: Bus=0003 Vendor=046d Product=c548 Version=0111
+N: Name="Logitech USB Receiver"
+P: Phys=usb-0000:00:14.0-3/input1
+S: Sysfs=/devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3:1.1/0003:046D:C548.0002/input/input9
+U: Uniq=
+H: Handlers=event6 
+B: PROP=0
+B: EV=13
+B: KEY=1 0 0 0 0
+B: MSC=10
+
+I: Bus=0019 Vendor=0000 Product=0006 Version=0000
+N: Name="Video Bus"
+P: Phys=LNXVIDEO/video/input0
+S: Sysfs=/devices/pci0000:00/acpi.video_bus.0/input/input11
+U: Uniq=
+H: Handlers=kbd event8 
+B: PROP=0
+B: EV=3
+B: KEY=3e000b00000000 0 0 0
+
+I: Bus=0003 Vendor=413c Product=2113 Version=0111
+N: Name="Dell KB216 Wired Keyboard"
+P: Phys=usb-0000:00:14.0-5/input0
+S: Sysfs=/devices/pci0000:00/0000:00:14.0/usb1/1-5/1-5:1.0/0003:413C:2113.0005/input/input12
+U: Uniq=
+H: Handlers=sysrq kbd leds event9 
+B: PROP=0
+B: EV=120013
+B: KEY=1000000000007 ff9f207ac14057ff febeffdfffefffff fffffffffffffffe
+B: MSC=10
+B: LED=7
+
+I: Bus=0003 Vendor=413c Product=2113 Version=0111
+N: Name="Dell KB216 Wired Keyboard System Control"
+P: Phys=usb-0000:00:14.0-5/input1
+S: Sysfs=/devices/pci0000:00/0000:00:14.0/usb1/1-5/1-5:1.1/0003:413C:2113.0006/input/input13
+U: Uniq=
+H: Handlers=kbd event10 
+B: PROP=0
+B: EV=13
+B: KEY=c000 10000000000000 0
+B: MSC=10
+
+I: Bus=0003 Vendor=413c Product=2113 Version=0111
+N: Name="Dell KB216 Wired Keyboard Consumer Control"
+P: Phys=usb-0000:00:14.0-5/input1
+S: Sysfs=/devices/pci0000:00/0000:00:14.0/usb1/1-5/1-5:1.1/0003:413C:2113.0006/input/input14
+U: Uniq=
+H: Handlers=kbd event11 
+B: PROP=0
+B: EV=13
+B: KEY=80002000000 387ad8011001 e000000000000 0
+B: MSC=10
+
+I: Bus=0003 Vendor=046d Product=c548 Version=0111
+N: Name="Logitech USB Receiver"
+P: Phys=usb-0000:00:14.0-3/input3
+S: Sysfs=/devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3:1.3/0003:046D:C548.0004/input/input15
+U: Uniq=
+H: Handlers=mouse1 event7 
+B: PROP=5
+B: EV=1b
+B: KEY=e520 10000 0 0 0 0
+B: ABS=6e0800001000003
+B: MSC=20
+
+I: Bus=0019 Vendor=0000 Product=0000 Version=0000
+N: Name="HP WMI hotkeys"
+P: Phys=wmi/input0
+S: Sysfs=/devices/virtual/input/input16
+U: Uniq=
+H: Handlers=kbd event12 
+B: PROP=0
+B: EV=33
+B: KEY=180000 20000 0 4000000000 0 101000700000000 2302400 0 0
+B: MSC=10
+B: SW=0
+

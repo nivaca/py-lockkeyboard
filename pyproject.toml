@@ -1,0 +1,42 @@
+[project]
+name = "py-lockkeyboard"
+version = "0.1.0"
+description = "Lock the keyboard for a while, so that it can be cleaned"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Nicolas Vaughan", email = "nicolasvaughan@proton.me" }
+]
+requires-python = ">=3.14"
+keywords = ["keyboard", "lock", "cleaning", "evdev", "tkinter"]
+classifiers = [
+    "Environment :: X11 Applications",
+    "Intended Audience :: End Users/Desktop",
+    "Natural Language :: English",
+    "Natural Language :: Spanish",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/nivaca/py-lockkeyboard"
+Source = "https://github.com/nivaca/py-lockkeyboard"
+
+[project.gui-scripts]
+py-lockkeyboard = "py_lockkeyboard.app:main"
+
+[build-system]
+requires = ["uv_build>=0.10,<0.14"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"]
+addopts = ["--import-mode=importlib"]

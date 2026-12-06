@@ -1,0 +1,104 @@
+How py-lockkeyboard was made
+============================
+
+py-lockkeyboard is a small window that locks the keyboard for a while, so
+that it can be cleaned without typing anything by accident. Nicolas
+Vaughan made it in December 2026, for his own desk: a keyboard needs a
+cloth now and then, and turning the computer off for that is too much.
+Here I explain how it was made, in three stages.
+
+py-lockkeyboard is free software, under the GNU General Public License,
+version 3 or later. It uses only Python's standard library, with Tkinter
+(Tcl/Tk, under a BSD-style licence) for the window; the locking is done
+by the Linux kernel, and polkit's `pkexec` (LGPL 2 or later) gives the
+helper its rights when needed.
+
+Nicolas Vaughan is Associate Professor of Literature at the School of Arts
+and Humanities of the Universidad de los Andes, Bogotá, Colombia.
+
+1. How to lock a keyboard
+-------------------------
+
+The requirements were short: a Tkinter window with a countdown of 30
+seconds (or what one chooses), during which the keyboard does nothing; a
+button to cancel with the mouse, and another to add one more lap of 30
+seconds.
+
+The first question was how to make the keyboard useless. Tk can grab the
+keyboard for its own window, but only under X11, and my desktop is KDE on
+Wayland, where an application cannot take the keyboard from the
+compositor. `xinput disable` has the same limit. What works on both is
+one level lower, in the kernel: the `EVIOCGRAB` request on an input
+device (`/dev/input/eventN`) gives one open file all of its events, and
+nobody else, the compositor included, sees them. When that file is closed,
+for any reason, the device is free again. This was decisive for safety:
+a keyboard that stays locked because a program crashed would be a real
+problem, and with `EVIOCGRAB` it cannot happen.
+
+The price is that `/dev/input` belongs to root and the `input` group. I
+did not want the whole window to run as root, so the grab lives in a
+helper of its own, `grabber.py`, which uses only the standard library and
+runs as a loose file (`python3 -I grabber.py`). The window starts it
+directly when the account can read the devices, and through `pkexec`
+otherwise, which asks for the administrator password. They talk through
+a pipe, one line at a time: the helper says which devices it took and
+`locked N`; the window sends a new deadline when a lap is added, and
+`release` at the end. The end of the pipe also releases everything, and
+the helper keeps a deadline of its own (the time on the clock plus ten
+seconds), so even a hung window cannot keep the keyboard locked.
+
+2. Which devices are keyboards
+------------------------------
+
+`/proc/bus/input/devices` lists every input device with its event types
+and its keys as bitmaps. A first rule, "every device with the kbd
+handler", took too much: the power and sleep buttons, the laptop hotkeys,
+and above all the "Consumer Control" interface of my Logitech receiver,
+which carries the horizontal wheel of the mouse. Locking that would have
+frozen part of the mouse, the one thing that must keep working.
+
+The rule that stayed has two parts. A true keyboard has key repeat, the
+keys Q, A, Z, Enter and Space, and no relative or absolute axes. Then,
+from the same physical device (the same `Phys` before its last part),
+the extra interfaces with keys and no axes are taken too, so that the
+multimedia and power keys of the keyboard are locked as well. On my
+machine this takes the Dell keyboard with its two extra interfaces, and
+the keyboard of the Logitech receiver with its system keys, and leaves
+the mouse, the wheel and the ACPI buttons free. `--list` shows the
+choice without locking anything.
+
+One more detail came from the password: the Enter that confirms it may
+still be down when the grab starts, and a key taken half pressed keeps
+repeating on the desktop. So the helper waits, up to three seconds, until
+no key is down (`EVIOCGKEY`) before it grabs.
+
+3. The window
+-------------
+
+The window is plain Tkinter with ttk: a large clock in M:SS, a progress
+bar, a line of status, the names of the locked devices, and two buttons,
+"+30 s" (the lap, which follows `--lap`) and "Unlock now". Closing the
+window is the same as unlocking. The countdown starts only when the
+helper says `locked`, not when the window opens, since the password may
+take a while. When the time runs out the keyboard is released, the window
+says so and closes itself a moment later. If the password dialog is
+dismissed, the window says that the keyboard was not locked. The
+countdown is a small class of its own, apart from Tk, so that it can be
+tested with a fake clock. The interface is in English and Spanish, after
+the language of the system.
+
+Testing
+-------
+
+There are 25 tests, in four files, run in parallel by `tools/test.py`.
+They check the reading of the device list (with a real sample of my
+machine), the choice of keyboards and of their extra interfaces, the
+protocol of the helper (release, end of input, deadline and new
+deadline, bad lines), that the helper runs as a loose file, the
+countdown and its laps, the translations, and the window itself, in a
+virtual display (Xvfb) with a fake helper: locking, a lap, unlocking, the
+time running out, and a cancelled password. The real grab, which needs
+the password and a real keyboard, is not part of the tests.
+
+The program has 6 Python files in `src/` (about 700 lines) and 4 test
+files (about 360 lines).

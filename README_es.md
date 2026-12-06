@@ -1,0 +1,73 @@
+py-lockkeyboard
+===============
+
+Una ventana pequeña que bloquea el teclado un rato, para poder limpiarlo.
+Mientras corre el tiempo, ninguna tecla llega al escritorio ni a ningún
+programa; el ratón sigue andando.
+
+La ventana muestra una cuenta regresiva grande (30 segundos, si no se
+elige otra cosa) y dos botones:
+
+- **+30 s** suma otra vuelta de tiempo;
+- **Desbloquear ya** devuelve el teclado enseguida. Cerrar la ventana hace
+  lo mismo.
+
+Cuando la cuenta llega a cero, el teclado se desbloquea y la ventana se
+cierra sola.
+
+Cómo funciona
+-------------
+
+El programa busca los teclados en `/proc/bus/input/devices` y los toma con
+`EVIOCGRAB`, del núcleo, que funciona igual en Wayland y en X11. Solo toma
+teclados de verdad (con letras y repetición de teclas), y con ellos las
+interfaces de teclas extra del mismo aparato, como las multimedia o la de
+apagado; lo que mueve un puntero o una rueda queda libre.
+`py-lockkeyboard --list` muestra qué se bloquearía.
+
+Tomar un dispositivo de entrada pide acceso a `/dev/input`. Si la cuenta lo
+tiene (está en el grupo `input`), el programa bloquea enseguida; si no,
+pide la contraseña de administrador por `pkexec`. Solo el pequeño ayudante
+(`grabber.py`) corre con esos permisos, y no usa más que la biblioteca
+estándar.
+
+El teclado no puede quedarse bloqueado por error: el ayudante lo suelta
+apenas la ventana se cierra o muere, y también al vencerse su propio plazo
+(el tiempo del reloj más diez segundos), aunque la ventana se cuelgue.
+
+Requisitos
+----------
+
+- Linux;
+- Python 3.14 o posterior, con Tkinter (`python3-tkinter` en Fedora);
+- `pkexec`, de polkit, salvo que la cuenta esté en el grupo `input`.
+
+Cómo correrlo
+-------------
+
+Desde el código fuente, con [uv](https://docs.astral.sh/uv/):
+
+    uv run py-lockkeyboard
+    uv run py-lockkeyboard --seconds 60 --lap 15
+
+Opciones:
+
+- `-s`, `--seconds N`: cuánto tiempo queda bloqueado el teclado (30 por
+  omisión, de 1 a 3600);
+- `-l`, `--lap N`: los segundos que suma el botón + (por omisión, los
+  mismos de `--seconds`);
+- `--list`: muestra los teclados que se bloquearían, y sale.
+
+La interfaz está en inglés y en español, según el idioma del sistema.
+
+Pruebas
+-------
+
+    uv run python tools/test.py
+
+Licencia
+--------
+
+py-lockkeyboard es software libre, de Nicolas Vaughan
+(nicolasvaughan@proton.me), bajo la Licencia Pública General de GNU,
+versión 3 o posterior. Véase `LICENSE`.
