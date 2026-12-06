@@ -16,7 +16,7 @@ Los demás módulos son pequeños: `countdown.py` lleva la cuenta regresiva, apa
 
 ## Implementación
 
-Está escrito en Python 3.14, con la biblioteca estándar y Tkinter (ttk) para la ventana. Tiene siete archivos en `src/` (unas 920 líneas).
+Está escrito en Python 3.14, con la biblioteca estándar y Tkinter (ttk) para la ventana. Tiene siete archivos en `src/` (unas 960 líneas).
 
 ### El bloqueo
 
@@ -46,12 +46,12 @@ Un reloj grande (M:SS), una barra de progreso, una línea de estado y dos botone
 
 ## Validación
 
-Hay 41 pruebas en cinco archivos, que `tools/test.py` corre en paralelo, cada archivo en un proceso propio. Revisan la lectura de la lista de dispositivos (con una muestra real del equipo del autor y otra con teclado de portátil, touchpads I2C y PS/2, TrackPoint, teclado con touchpad propio, ratón de juego con interfaz de teclado, tableta de lápiz y aparatos Bluetooth), la elección de teclados y de sus interfaces extra, que ningún puntero se tome nunca, el protocolo del ayudante (soltar, fin de la entrada, plazo vencido y plazo nuevo, líneas malas), que el ayudante arranque como archivo suelto, la cuenta regresiva y sus vueltas, las traducciones y la ventana misma, en una pantalla virtual (Xvfb) con un ayudante falso: bloquear, sumar una vuelta, desbloquear, el fin del tiempo, una contraseña cancelada y un fallo de `pkexec` con su mensaje; también el `SHELL` que recibe `pkexec`, el tope de dos horas y la instalación: los dos archivos con sus permisos, la regla que nombra solo al ayudante, el ayudante instalado corriendo con el Python del sistema, la desinstalación, la elección del camino y el aviso de versión. El bloqueo real, que pide la contraseña y un teclado de verdad, queda fuera de las pruebas.
+Hay 49 pruebas en siete archivos, que `tools/test.py` corre en paralelo, cada archivo en un proceso propio. Revisan la lectura de la lista de dispositivos (con una muestra real del equipo del autor y otra con teclado de portátil, touchpads I2C y PS/2, TrackPoint, teclado con touchpad propio, ratón de juego con interfaz de teclado, tableta de lápiz y aparatos Bluetooth), la elección de teclados y de sus interfaces extra, que ningún puntero se tome nunca, el protocolo del ayudante (soltar, fin de la entrada, plazo vencido y plazo nuevo, líneas malas), que el ayudante arranque como archivo suelto, la cuenta regresiva y sus vueltas, las traducciones y la ventana misma, en una pantalla virtual (Xvfb) con un ayudante falso: bloquear, sumar una vuelta, desbloquear, el fin del tiempo, una contraseña cancelada y un fallo de `pkexec` con su mensaje; también el `SHELL` que recibe `pkexec`, el tope de dos horas y la instalación: los dos archivos con sus permisos, la regla que nombra solo al ayudante, el ayudante instalado corriendo con el Python del sistema, la desinstalación, la elección del camino y el aviso de versión. Otras revisan la firma de una versión (con una clave desechable) y que el spec, el lanzador y las versiones coincidan con el código. El bloqueo real, que pide la contraseña y un teclado de verdad, queda fuera de las pruebas.
 
 ## Plataforma
 
-Funciona en Linux, con Wayland o con X11, porque el bloqueo lo hace el núcleo. Necesita Python 3.14 o posterior con Tkinter (`python3-tkinter` en Fedora) y `pkexec`, de polkit, salvo que la cuenta esté en el grupo `input`. No necesita internet.
+Funciona en Linux, con Wayland o con X11, porque el bloqueo lo hace el núcleo. Necesita Python 3.14 o posterior con Tkinter (`python3-tkinter` en Fedora) y `pkexec`, de polkit, salvo que la cuenta esté en el grupo `input`. El RPM es para Fedora 45 y posteriores. No necesita internet.
 
 ## Ambiente
 
-Fue desarrollado en Fedora 45, con KDE Plasma en Wayland, y uv para el entorno de Python. El código está en https://github.com/nivaca/py-lockkeyboard. Se corre desde el código fuente con `uv run py-lockkeyboard`, y con `--seconds N` y `--lap N` se cambian la duración y la vuelta. No guarda configuración: todo va en la línea de comandos. Es software libre, bajo la Licencia Pública General de GNU, versión 3 o posterior.
+Fue desarrollado en Fedora 45, con KDE Plasma en Wayland, y uv para el entorno de Python. El código está en https://github.com/nivaca/py-lockkeyboard, con las versiones en su página de versiones (RPM, código fuente y rueda, cada uno firmado, con `SHA256SUMS` y la clave pública). En Fedora se instala desde Copr (`sudo dnf copr enable nivaca/py-lockkeyboard` y `sudo dnf install py-lockkeyboard`); el RPM trae el ayudante y su regla de polkit, y una entrada en el menú, «Bloquear el teclado». Desde el código fuente se corre con `uv run py-lockkeyboard`, y `--install-helper` instala el ayudante. `--seconds N` y `--lap N` cambian la duración y la vuelta. No guarda configuración: todo va en la línea de comandos. `tools/release.py` hace las versiones: Copr primero, luego la etiqueta firmada y GitHub. Es software libre, bajo la Licencia Pública General de GNU, versión 3 o posterior.

@@ -31,8 +31,10 @@ touchpad en el mismo dispositivo queda sin bloquear.
 
 Tomar un dispositivo de entrada pide acceso a `/dev/input`, que solo tiene
 root. Solo el pequeño ayudante (`grabber.py`) corre con esos permisos, y no
-usa más que la biblioteca estándar. Para bloquear sin dar la contraseña
-cada vez, se instala el ayudante una sola vez:
+usa más que la biblioteca estándar. El RPM lo instala con una regla de
+polkit, de modo que bloquear no pide contraseña. Desde el código fuente,
+para bloquear sin dar la contraseña cada vez, se instala el ayudante una
+sola vez:
 
     uv run py-lockkeyboard --install-helper
 
@@ -59,6 +61,29 @@ Requisitos
 - Python 3.14 o posterior, con Tkinter (`python3-tkinter` en Fedora);
 - `pkexec`, de polkit, salvo que la cuenta esté en el grupo `input`.
 
+Instalación
+-----------
+
+En Fedora, desde Copr:
+
+    sudo dnf copr enable nivaca/py-lockkeyboard
+    sudo dnf install py-lockkeyboard
+
+Aparece en el menú como «Bloquear el teclado» y se corre como
+`py-lockkeyboard`. Cada versión en GitHub
+(https://github.com/nivaca/py-lockkeyboard/releases) trae además el RPM, el
+código fuente y una rueda, cada uno con su firma (`.asc`), el archivo
+`SHA256SUMS` con su propia firma y la clave pública que los firmó todos,
+`RPM-GPG-KEY-py-lockkeyboard` (huella
+`8187 0643 CA22 1AF9 0C30 554E BE68 32CD 3599 4948`). Para comprobarlos:
+
+    gpg --import RPM-GPG-KEY-py-lockkeyboard
+    gpg --verify SHA256SUMS.asc SHA256SUMS
+    sha256sum --check --ignore-missing SHA256SUMS
+
+y, para el RPM, `sudo rpm --import RPM-GPG-KEY-py-lockkeyboard` y luego
+`rpm -K py-lockkeyboard-*.rpm`.
+
 Cómo correrlo
 -------------
 
@@ -84,6 +109,10 @@ Pruebas
 -------
 
     uv run python tools/test.py
+
+`tools/release.py` hace los paquetes firmados de una versión y, con
+`--publish`, manda primero el RPM a Copr y luego pone la etiqueta y publica
+en GitHub.
 
 Licencia
 --------

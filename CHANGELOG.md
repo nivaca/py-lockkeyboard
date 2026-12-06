@@ -1,0 +1,24 @@
+Changes
+=======
+
+## 0.1.0 (2026-12-06)
+
+The first version.
+
+- A window counts down while the keyboard is locked: 30 seconds, or
+  `--seconds N`. **+30 s** adds another lap (`--lap N`), and **Unlock
+  now**, or closing the window, gives the keyboard back at once.
+- The keyboards are taken with the kernel's `EVIOCGRAB`, so the lock works
+  on Wayland and on X11. The extra keys of the same keyboard (multimedia,
+  power) are locked too.
+- Mice, touchpads, trackpoints, tablets and touch screens are never
+  locked. `--list` shows what would be locked and what is left free.
+- A small helper does the locking as root. The RPM installs it with a
+  polkit rule, so that locking asks for no password in the active session;
+  from the source, `--install-helper` installs the same once.
+- The keyboard can't stay locked by mistake: the helper lets go when the
+  window closes or dies, ten seconds after the time runs out even if the
+  window hangs, and after two hours at most.
+- English and Spanish interface.
+- Packages: RPM (also on Copr, `nivaca/py-lockkeyboard`), source and
+  wheel, each signed, with `SHA256SUMS` and the public key.

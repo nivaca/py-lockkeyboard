@@ -68,12 +68,33 @@ def test_main_usage():
 
 def test_app_uses_the_installed_helper(tmp_path):
     helper, _ = installed(tmp_path)
+    missing = str(tmp_path / "missing")
     # Sin acceso a los teclados, pkexec con el ayudante instalado
-    cmd = app.helper_command(40, ["/nonexistent/event0"], installed=str(helper))
+    cmd = app.helper_command(40, ["/nonexistent/event0"], helpers=(missing, str(helper)))
     assert cmd == ["pkexec", str(helper), "--deadline", "40"]
     # Sin ayudante instalado, pkexec con Python y grabber.py (pide contraseña)
-    cmd = app.helper_command(40, ["/nonexistent/event0"], installed=str(tmp_path / "missing"))
+    cmd = app.helper_command(40, ["/nonexistent/event0"], helpers=(missing,))
     assert cmd[0] == "pkexec" and cmd[1] != str(helper) and cmd[-3].endswith("grabber.py")
+
+
+def test_current_helper_comes_first(tmp_path):
+    old, _ = installed(tmp_path / "a")
+    new, _ = installed(tmp_path / "b")
+    old.write_text(old.read_text() + "# old\n")
+    assert app.installed_helper((str(old), str(new))) == str(new)
+    # Si ninguno está al día, el primero sirve igual
+    new.write_text(new.read_text() + "# old\n")
+    assert app.installed_helper((str(old), str(new))) == str(old)
+    assert app.installed_helper((str(tmp_path / "missing"),)) is None
+
+
+def test_policy_for_the_package():
+    text = install.policy_xml(install.SYSTEM_ACTION, install.SYSTEM_HELPER)
+    action = ET.fromstring(text).find("action")
+    assert action.get("id") == install.SYSTEM_ACTION
+    assert install.SYSTEM_HELPER in text and install.HELPER not in text
+    # Otro nombre de archivo y otra acción que los de --install-helper
+    assert install.SYSTEM_POLICY != install.POLICY and install.SYSTEM_ACTION != install.ACTION
 
 
 def test_installed_version_check(tmp_path):

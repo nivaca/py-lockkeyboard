@@ -1,0 +1,25 @@
+Cambios
+=======
+
+## 0.1.0 (2026-12-06)
+
+La primera versión.
+
+- Una ventana lleva la cuenta regresiva mientras el teclado está
+  bloqueado: 30 segundos, o `--seconds N`. **+30 s** suma otra vuelta
+  (`--lap N`), y **Desbloquear ya**, o cerrar la ventana, devuelve el
+  teclado enseguida.
+- Los teclados se toman con `EVIOCGRAB`, del núcleo, así que el bloqueo
+  funciona en Wayland y en X11. Las teclas extra del mismo teclado
+  (multimedia, apagado) también se bloquean.
+- Ratones, touchpads, trackpoints, tabletas y pantallas táctiles nunca se
+  bloquean. `--list` muestra qué se bloquearía y qué queda libre.
+- Un pequeño ayudante bloquea como root. El RPM lo instala con una regla
+  de polkit, de modo que bloquear no pide contraseña en la sesión activa;
+  desde el código fuente, `--install-helper` instala lo mismo una vez.
+- El teclado no puede quedarse bloqueado por error: el ayudante lo suelta
+  cuando la ventana se cierra o muere, diez segundos después de acabado el
+  tiempo aunque la ventana se cuelgue, y a las dos horas como mucho.
+- Interfaz en inglés y en español.
+- Paquetes: RPM (también en Copr, `nivaca/py-lockkeyboard`), código fuente
+  y rueda, cada uno firmado, con `SHA256SUMS` y la clave pública.

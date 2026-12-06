@@ -5,7 +5,7 @@ py-lockkeyboard is a small window that locks the keyboard for a while, so
 that it can be cleaned without typing anything by accident. Nicolas
 Vaughan made it in December 2026, for his own desk: a keyboard needs a
 cloth now and then, and turning the computer off for that is too much.
-Here I explain how it was made, in six stages.
+Here I explain how it was made, in seven stages.
 
 py-lockkeyboard is free software, under the GNU General Public License,
 version 3 or later. It uses only Python's standard library, with Tkinter
@@ -135,8 +135,8 @@ once and installs the helper as a file of root,
 `org.freedesktop.policykit.exec.path` is that file, allowed with no
 password for the active local session and with the administrator's
 otherwise. An action for `/usr/bin/python3` itself would have let any
-script run as root, so the rule names the helper alone, and the user
-cannot change a file that root owns. The installing is done by
+script run as root, so the rule names the helper alone, and an ordinary
+account cannot change a file that root owns. The installing is done by
 `install.py`, which also runs through `pkexec` as a loose file, and writes
 each file whole (a temporary file and a rename). `--uninstall-helper`
 removes both.
@@ -149,10 +149,37 @@ should be installed again. Since anything that runs under the account can
 now start the helper with no password, the helper keeps the keyboard two
 hours at most, whatever deadline it is given.
 
+7. Packages and the first release
+---------------------------------
+
+The first release, 0.1.0, follows the pattern of my other programs. The
+RPM puts the package in `/usr/share/py-lockkeyboard`, with a small
+launcher in `/usr/bin`, a menu entry with its own icon (a keyboard with a
+padlock), and, what matters most here, the helper already installed as
+`/usr/libexec/py-lockkeyboard-grab` with its polkit rule. That rule has a
+file and an action of its own, apart from those of `--install-helper`,
+so that the package and a helper installed by hand never overwrite each
+other; the window prefers the helper that matches its own version, the
+package's first. The rule is written at build time by `install.py`
+itself, so that the two can't drift apart, and a test checks that the
+spec and the code name the same paths. The `%check` of the RPM runs the
+whole suite in parallel, the window tests included, in a virtual
+display.
+
+`tools/release.py` does the rest, in a fixed order: the tests with the
+system's Python and again in the uv environment; the RPM, signed with the
+project's key and checked with only the public key; the source and a
+wheel; a detached signature for each, `SHA256SUMS` and its signature,
+all checked as a user would check them. Then, with `--publish`, the
+source RPM goes to Copr, which builds and tests it for each Fedora; only
+if that works is the tag made, signed and verified, and pushed with
+`main` to GitHub, where the release gets every file, its signature and
+the public key.
+
 Testing
 -------
 
-There are 41 tests, in five files, run in parallel by `tools/test.py`.
+There are 49 tests, in seven files, run in parallel by `tools/test.py`.
 They check the reading of the device list (with a real sample of my
 machine, and a second one with a laptop keyboard, an I2C and a PS/2
 touchpad, a TrackPoint, a keyboard with its own touchpad, a gaming mouse
@@ -167,8 +194,11 @@ its message, the `SHELL` given to `pkexec`, the cap of two hours, and the
 installing: the helper and the polkit rule written with their modes, the
 rule naming only the helper, the installed helper running with the
 system's Python, the removing, the choice among the three ways to lock,
-and the check of the installed version. The real grab, which needs
+and the check of the installed version. Others check the signing of a
+release (with a throwaway key, never mine) and that the spec, the
+launcher and the versions agree with the code. The real grab, which needs
 the password and a real keyboard, is not part of the tests.
 
-The program has 7 Python files in `src/` (about 920 lines) and 5 test
-files (about 540 lines).
+The program has 7 Python files in `src/` (about 960 lines) and 7 test
+files (about 690 lines); the tools for testing, building and releasing
+add three more.

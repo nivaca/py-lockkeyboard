@@ -32,8 +32,9 @@ free.
 
 Taking an input device needs access to `/dev/input`, which only root
 has. Only the small helper (`grabber.py`) runs with those rights, and it
-uses nothing but the standard library. To lock without a password every
-time, install the helper once:
+uses nothing but the standard library. The RPM installs it with a polkit
+rule, so that locking needs no password. Running from the source, install
+the helper once to lock without a password every time:
 
     uv run py-lockkeyboard --install-helper
 
@@ -59,6 +60,28 @@ Requirements
 - Linux;
 - Python 3.14 or later, with Tkinter (`python3-tkinter` on Fedora);
 - polkit's `pkexec`, unless your account is in the `input` group.
+
+Installing
+----------
+
+On Fedora, from Copr:
+
+    sudo dnf copr enable nivaca/py-lockkeyboard
+    sudo dnf install py-lockkeyboard
+
+It appears in the menu as "Lock keyboard", and runs as `py-lockkeyboard`.
+Every release on GitHub (https://github.com/nivaca/py-lockkeyboard/releases)
+also has the RPM, the source and a wheel, each with its signature
+(`.asc`), the file `SHA256SUMS` with its own signature, and the public key
+that signed them all, `RPM-GPG-KEY-py-lockkeyboard` (fingerprint
+`8187 0643 CA22 1AF9 0C30 554E BE68 32CD 3599 4948`). To check them:
+
+    gpg --import RPM-GPG-KEY-py-lockkeyboard
+    gpg --verify SHA256SUMS.asc SHA256SUMS
+    sha256sum --check --ignore-missing SHA256SUMS
+
+and, for the RPM, `sudo rpm --import RPM-GPG-KEY-py-lockkeyboard` and then
+`rpm -K py-lockkeyboard-*.rpm`.
 
 Running it
 ----------
@@ -86,6 +109,10 @@ Tests
 -----
 
     uv run python tools/test.py
+
+`tools/release.py` makes the signed packages of a release, and with
+`--publish` sends the RPM to Copr first, then tags and publishes on
+GitHub.
 
 Licence
 -------

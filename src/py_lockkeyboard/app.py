@@ -45,23 +45,8 @@ def seconds_arg(text: str) -> int:
     return n
 
 
-def helper_command(deadline: float, nodes: list[str] | None = None,
-                   installed: str = install.HELPER) -> list[str]:
-    """El comando que corre el ayudante, de la mejor manera que haya:
-    directo si los teclados se pueden leer sin más (grupo input); por
-    pkexec, sin contraseña, si el ayudante está instalado; si no, por
-    pkexec con grabber.py, que pide la contraseña."""
-    if nodes is None:
-        try:
-            nodes = [d.node for d in grabber.detect() if d.node]
-        except OSError:
-            nodes = []
-    args = ["--deadline", f"{deadline:.0f}"]
-    if nodes and all(os.access(n, os.R_OK) for n in nodes):
-        return [sys.executable, "-I", str(GRABBER), *args]
-    if os.access(installed, os.X_OK):
-        return ["pkexec", installed, *args]
-    return ["pkexec", sys.executable, "-I", str(GRABBER), *args]
+# Los ayudantes instalados, primero el del RPM
+HELPERS = (install.SYSTEM_HELPER, install.HELPER)
 
 
 def installed_current(installed: str = install.HELPER) -> bool | None:
@@ -72,6 +57,35 @@ def installed_current(installed: str = install.HELPER) -> bool | None:
     except OSError:
         return None
     return text == install.helper_text(GRABBER.read_text(encoding="utf-8"))
+
+
+def installed_helper(helpers=HELPERS) -> str | None:
+    """El ayudante instalado que se usará: uno de esta versión, si lo hay;
+    si no, cualquiera (el protocolo es el mismo)."""
+    usable = [h for h in helpers if os.access(h, os.X_OK)]
+    for h in usable:
+        if installed_current(h):
+            return h
+    return usable[0] if usable else None
+
+
+def helper_command(deadline: float, nodes: list[str] | None = None, helpers=HELPERS) -> list[str]:
+    """El comando que corre el ayudante, de la mejor manera que haya:
+    directo si los teclados se pueden leer sin más (grupo input); por
+    pkexec, sin contraseña, si hay un ayudante instalado; si no, por
+    pkexec con grabber.py, que pide la contraseña."""
+    if nodes is None:
+        try:
+            nodes = [d.node for d in grabber.detect() if d.node]
+        except OSError:
+            nodes = []
+    args = ["--deadline", f"{deadline:.0f}"]
+    if nodes and all(os.access(n, os.R_OK) for n in nodes):
+        return [sys.executable, "-I", str(GRABBER), *args]
+    helper = installed_helper(helpers)
+    if helper:
+        return ["pkexec", helper, *args]
+    return ["pkexec", sys.executable, "-I", str(GRABBER), *args]
 
 
 def run_installer(*args: str) -> int:
@@ -341,11 +355,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.install_helper:
+        # Con el RPM ya viene un ayudante al día
+        if installed_current(install.SYSTEM_HELPER):
+            print(f"py-lockkeyboard: the package's helper ({install.SYSTEM_HELPER}) is installed already.")
+            return 0
         return run_installer("install", str(GRABBER))
     if args.uninstall_helper:
         return run_installer("uninstall")
     # Un ayudante instalado de otra versión sigue sirviendo, pero conviene ponerlo al día
-    if installed_current() is False:
+    helper = installed_helper()
+    if helper and not installed_current(helper):
         print("py-lockkeyboard: the installed helper is from another version; "
               "run py-lockkeyboard --install-helper to update it.", file=sys.stderr)
 

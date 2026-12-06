@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Lock keyboard
+Name[es]=Bloquear el teclado
+GenericName=Keyboard lock for cleaning
+GenericName[es]=Bloqueo del teclado para limpiarlo
+Comment=Lock the keyboard for a while, so that it can be cleaned
+Comment[es]=Bloquea el teclado un rato, para poder limpiarlo
+Keywords=keyboard;lock;clean;cleaning;
+Keywords[es]=teclado;bloquear;limpiar;limpieza;
+Categories=Utility;
+Icon=io.github.nivaca.lockkeyboard
+Exec=py-lockkeyboard
+Terminal=false
+StartupNotify=true

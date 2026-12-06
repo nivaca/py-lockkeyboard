@@ -1,0 +1,4 @@
+#!/bin/sh
+# Arranca py-lockkeyboard instalado por el RPM: py-lockkeyboard [--seconds N] [--lap N] [--list]
+export PYTHONPATH="/usr/share/py-lockkeyboard${PYTHONPATH:+:$PYTHONPATH}"
+exec /usr/bin/python3 -m py_lockkeyboard "$@"
