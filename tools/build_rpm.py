@@ -63,9 +63,11 @@ def version() -> str:
 
 
 def source_files() -> list[str]:
-    out = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+    # -z: los nombres tal cual; sin él, git cita los que no son ASCII
+    # ("docs/DESCRIPCI\303\223N_es.md") y quedaban fuera del paquete
+    out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
                          cwd=HERE, capture_output=True, text=True, check=True).stdout
-    return sorted(f for f in out.splitlines() if not SKIP.search(f) and (HERE / f).is_file())
+    return sorted(f for f in out.split("\0") if f and not SKIP.search(f) and (HERE / f).is_file())
 
 
 def make_tarball(ver: str, dest: Path) -> Path:

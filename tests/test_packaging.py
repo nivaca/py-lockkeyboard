@@ -33,3 +33,21 @@ def test_launcher_and_desktop_entry():
     assert "/usr/share/py-lockkeyboard" in launcher and "-m py_lockkeyboard" in launcher
     desktop = (ROOT / "packaging" / "io.github.nivaca.lockkeyboard.desktop").read_text()
     assert "Exec=py-lockkeyboard" in desktop and "Icon=io.github.nivaca.lockkeyboard" in desktop
+
+
+def test_source_files_keep_non_ascii_names():
+    # El tarball debe llevar docs/DESCRIPCIÓN_es.md, con su Ó
+    import sys
+
+    import pytest
+
+    # En rpmbuild (y en Copr) las fuentes no son un repositorio de git
+    if not (ROOT / ".git").exists():
+        pytest.skip("not a git checkout")
+
+    sys.path.insert(0, str(ROOT / "tools"))
+    import build_rpm
+
+    files = build_rpm.source_files()
+    assert "docs/DESCRIPCIÓN_es.md" in files
+    assert "src/py_lockkeyboard/grabber.py" in files
