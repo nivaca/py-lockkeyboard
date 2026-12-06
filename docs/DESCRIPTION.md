@@ -5,7 +5,7 @@ py-lockkeyboard is a small window that locks the keyboard for a while, so
 that it can be cleaned without typing anything by accident. Nicolas
 Vaughan made it in December 2026, for his own desk: a keyboard needs a
 cloth now and then, and turning the computer off for that is too much.
-Here I explain how it was made, in four stages.
+Here I explain how it was made, in five stages.
 
 py-lockkeyboard is free software, under the GNU General Public License,
 version 3 or later. It uses only Python's standard library, with Tkinter
@@ -107,10 +107,24 @@ a touchpad on the same input device (some small wireless ones) is not
 locked at all. `--list` now shows both lists, what would be locked and
 the pointers left free.
 
+5. pkexec and the shell
+-----------------------
+
+The first real run stopped at once, with a message from `pkexec`: "The
+value for the SHELL variable was not found in the /etc/shells file".
+`pkexec` refuses to run when `$SHELL` is not listed there, and on Fedora
+`/etc/shells` has `/bin/fish` but not `/usr/bin/fish`, the path my
+terminal gives. The helper uses no shell at all, so the window now hands
+`pkexec` a `SHELL` from that list (`/bin/sh` if it is there) and leaves
+the rest of the environment as it is. The same run showed that the window
+read exit code 127 as a dismissed password dialog; it now keeps what
+`pkexec` writes on its error output and shows it, and says that no
+keyboard was found only when the helper did run and found none.
+
 Testing
 -------
 
-There are 30 tests, in four files, run in parallel by `tools/test.py`.
+There are 33 tests, in four files, run in parallel by `tools/test.py`.
 They check the reading of the device list (with a real sample of my
 machine, and a second one with a laptop keyboard, an I2C and a PS/2
 touchpad, a TrackPoint, a keyboard with its own touchpad, a gaming mouse
@@ -120,8 +134,9 @@ protocol of the helper (release, end of input, deadline and new
 deadline, bad lines), that the helper runs as a loose file, the
 countdown and its laps, the translations, and the window itself, in a
 virtual display (Xvfb) with a fake helper: locking, a lap, unlocking, the
-time running out, and a cancelled password. The real grab, which needs
+time running out, a cancelled password and a failure of `pkexec` with
+its message, and the `SHELL` given to `pkexec`. The real grab, which needs
 the password and a real keyboard, is not part of the tests.
 
-The program has 6 Python files in `src/` (about 740 lines) and 4 test
-files (about 420 lines).
+The program has 6 Python files in `src/` (about 780 lines) and 4 test
+files (about 450 lines).

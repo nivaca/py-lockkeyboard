@@ -58,20 +58,51 @@ def helper_command(deadline: float, nodes: list[str] | None = None) -> list[str]
     return ["pkexec", *command]
 
 
+def listed_shells(path: str = "/etc/shells") -> list[str]:
+    """The shells of /etc/shells, without comments."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return [line.strip() for line in f if line.strip() and not line.startswith("#")]
+    except OSError:
+        return []
+
+
+def pkexec_env(env: dict[str, str] | None = None, shells: list[str] | None = None) -> dict[str, str]:
+    """El entorno para pkexec, que se niega a correr si SHELL no está en
+    /etc/shells (por ejemplo /usr/bin/fish cuando solo figura /bin/fish).
+    El ayudante no usa ningún shell, así que basta uno de la lista."""
+    env = dict(os.environ if env is None else env)
+    shells = listed_shells() if shells is None else shells
+    if shells and env.get("SHELL") not in shells:
+        # Mejor /bin/sh; si no está, el primero de la lista
+        env["SHELL"] = "/bin/sh" if "/bin/sh" in shells else shells[0]
+    return env
+
+
 class Helper:
-    """El proceso ayudante y un hilo que lee lo que dice."""
+    """El proceso ayudante y dos hilos que leen lo que dice."""
 
     def __init__(self, command: list[str]) -> None:
         self.lines: queue.Queue[str | None] = queue.Queue()
+        # Lo que escriba en stderr (pkexec cuenta ahí por qué no corrió)
+        self.stderr: list[str] = []
+        env = pkexec_env() if command[:1] == ["pkexec"] else None
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                        text=True, bufsize=1)
+                                        stderr=subprocess.PIPE, text=True, bufsize=1, env=env)
         threading.Thread(target=self._read, daemon=True).start()
+        self.stderr_reader = threading.Thread(target=self._read_stderr, daemon=True)
+        self.stderr_reader.start()
 
     def _read(self) -> None:
         # None marca el fin de la salida
         for line in self.process.stdout:
             self.lines.put(line.rstrip("\n"))
         self.lines.put(None)
+
+    def _read_stderr(self) -> None:
+        for line in self.process.stderr:
+            if line.strip():
+                self.stderr.append(line.strip())
 
     def send(self, line: str) -> None:
         try:
@@ -198,10 +229,14 @@ class LockWindow:
     def helper_ended(self) -> None:
         """El ayudante terminó: bien, si ya soltó; si no, un fallo."""
         code = self.helper.process.wait()
+        # Los mensajes de stderr, completos, antes de decidir
+        self.helper.stderr_reader.join(timeout=1)
+        self.errors.extend(self.helper.stderr)
         if self.state == "starting":
             if code in PKEXEC_CANCELLED and not self.errors:
                 self.fail(self.t("Authorization was cancelled; the keyboard was not locked."))
-            elif not self.names:
+            elif not self.names and not self.helper.stderr:
+                # El ayudante corrió y no halló teclados (si pkexec falló, hay stderr)
                 self.fail(self.t("No keyboard was found."))
             else:
                 self.fail(self.t("The keyboard could not be locked."))

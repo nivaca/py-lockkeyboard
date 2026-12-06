@@ -21,6 +21,10 @@ FAKE = textwrap.dedent("""
     log = open(sys.argv[1], "a")
     if sys.argv[2] == "cancel":
         sys.exit(126)
+    if sys.argv[2] == "shell":
+        # Lo que dice pkexec cuando SHELL no está en /etc/shells
+        print("The value for the SHELL variable was not found in the /etc/shells file", file=sys.stderr)
+        sys.exit(127)
     print("device /dev/input/event9 Fake Keyboard", flush=True)
     print("locked 1", flush=True)
     for line in sys.stdin:
@@ -132,6 +136,36 @@ def test_cancelled_password(display, fake):
         assert str(w.lap_button.cget("state")) == "disabled"
     finally:
         close(root)
+
+
+def test_pkexec_error_is_shown(display, fake):
+    root, w = make(fake, mode="shell")
+    try:
+        pump(root, lambda: w.state == "failed")
+        assert w.status.cget("text") == "The keyboard could not be locked."
+        assert "/etc/shells" in w.detail.cget("text")
+    finally:
+        close(root)
+
+
+def test_pkexec_env_fixes_unlisted_shell():
+    shells = ["/bin/sh", "/bin/bash", "/bin/fish"]
+    # /usr/bin/fish no figura, aunque /bin/fish sí
+    assert app.pkexec_env({"SHELL": "/usr/bin/fish"}, shells)["SHELL"] == "/bin/sh"
+    assert app.pkexec_env({}, shells)["SHELL"] == "/bin/sh"
+    # A listed shell is kept, and so is everything else
+    env = app.pkexec_env({"SHELL": "/bin/fish", "LANG": "es_CO.UTF-8"}, shells)
+    assert env == {"SHELL": "/bin/fish", "LANG": "es_CO.UTF-8"}
+    assert app.pkexec_env({"SHELL": "/x/zsh"}, ["/bin/zsh"])["SHELL"] == "/bin/zsh"
+    # Sin /etc/shells no se toca nada
+    assert app.pkexec_env({"SHELL": "/x/zsh"}, [])["SHELL"] == "/x/zsh"
+
+
+def test_listed_shells(tmp_path):
+    f = tmp_path / "shells"
+    f.write_text("# comment\n/bin/sh\n\n/bin/bash\n")
+    assert app.listed_shells(str(f)) == ["/bin/sh", "/bin/bash"]
+    assert app.listed_shells(str(tmp_path / "missing")) == []
 
 
 def test_helper_command_direct_or_pkexec(tmp_path):
