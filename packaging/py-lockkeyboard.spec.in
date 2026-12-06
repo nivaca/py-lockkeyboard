@@ -37,7 +37,7 @@ with no password for the active session.
 %check
 # cada archivo de pruebas en un proceso propio, todos a la vez
 PYTHONPATH=%{_builddir}/%{name}-%{version}/src python3 tools/test.py
-desktop-file-validate packaging/io.github.nivaca.lockkeyboard.desktop
+desktop-file-validate src/py_lockkeyboard/io.github.nivaca.lockkeyboard.desktop
 
 %install
 install -d %{buildroot}%{_datadir}/%{name}/py_lockkeyboard
@@ -53,9 +53,9 @@ install -d %{buildroot}%{_datadir}/polkit-1/actions
 python3 -I src/py_lockkeyboard/install.py policy io.github.nivaca.lockkeyboard.grab-system \
     %{_libexecdir}/py-lockkeyboard-grab \
     > %{buildroot}%{_datadir}/polkit-1/actions/io.github.nivaca.lockkeyboard.system.policy
-install -Dm 644 packaging/io.github.nivaca.lockkeyboard.desktop \
+install -Dm 644 src/py_lockkeyboard/io.github.nivaca.lockkeyboard.desktop \
     %{buildroot}%{_datadir}/applications/io.github.nivaca.lockkeyboard.desktop
-install -Dm 644 packaging/io.github.nivaca.lockkeyboard.svg \
+install -Dm 644 src/py_lockkeyboard/io.github.nivaca.lockkeyboard.svg \
     %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/io.github.nivaca.lockkeyboard.svg
 
 %files

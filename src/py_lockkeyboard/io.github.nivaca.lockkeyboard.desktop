@@ -14,3 +14,4 @@ Icon=io.github.nivaca.lockkeyboard
 Exec=py-lockkeyboard
 Terminal=false
 StartupNotify=true
+StartupWMClass=py-lockkeyboard

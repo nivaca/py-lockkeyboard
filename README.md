@@ -42,7 +42,11 @@ This asks for the administrator password one last time, and installs two
 files: the helper, owned by root, as `/usr/local/libexec/py-lockkeyboard-grab`,
 and a polkit rule (`/usr/share/polkit-1/actions/io.github.nivaca.lockkeyboard.policy`)
 that lets the active local session run that file, and nothing else, with
-no password. `--uninstall-helper` removes both. After an update of the
+no password. It also adds a menu entry, "Lock keyboard", for your account
+(`~/.local/share/applications/io.github.nivaca.lockkeyboard.desktop`, with
+its icon), which starts the program from this source folder; if the
+helper is already up to date, only the entry is added, with no password.
+`--uninstall-helper` removes all of them. After an update of the
 program, run `--install-helper` again (the program says so when the
 installed helper is from another version). Without the installed helper,
 each lock asks for the password through `pkexec`. Accounts in the `input`
@@ -100,7 +104,7 @@ Options:
 - `--list`: list the keyboards that would be locked and the pointers left
   free, and exit;
 - `--install-helper`, `--uninstall-helper`: install or remove the helper
-  that locks without a password.
+  that locks without a password, and the menu entry.
 
 The interface is in English and Spanish, after the language of the
 system.

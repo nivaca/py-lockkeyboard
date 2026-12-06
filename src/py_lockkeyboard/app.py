@@ -16,7 +16,7 @@ import sys
 import threading
 from pathlib import Path
 
-from . import __version__, grabber, install
+from . import __version__, desktop, grabber, install
 from .countdown import Countdown, clock_text
 from .interface import Texts
 
@@ -340,6 +340,17 @@ class LockWindow:
         self.unlock_button.configure(text=self.t("Close"))
 
 
+def set_icon(root) -> None:
+    """The window's icon, from the SVG (Tk 9 reads SVG; older Tk can't)."""
+    import tkinter as tk
+
+    try:
+        root.iconphoto(True, tk.PhotoImage(file=str(desktop.ICON)))
+    except tk.TclError:
+        # Sin ícono, pero la ventana sigue
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="py-lockkeyboard", description=DESCRIPTION)
     parser.add_argument("-s", "--seconds", type=seconds_arg, default=30,
@@ -348,9 +359,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="seconds that the + button adds (default: the same as --seconds)")
     parser.add_argument("--list", action="store_true", help="list the keyboards that would be locked and the pointers left free, and exit")
     parser.add_argument("--install-helper", action="store_true",
-                        help="install the helper as root, so that locking needs no password (asks for it once)")
+                        help="install the helper as root, so that locking needs no password (asks for it once), "
+                             "and a menu entry for this account")
     parser.add_argument("--uninstall-helper", action="store_true",
-                        help="remove the installed helper and its polkit rule")
+                        help="remove the installed helper, its polkit rule and the menu entry")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     args = parser.parse_args(argv)
 
@@ -359,9 +371,22 @@ def main(argv: list[str] | None = None) -> int:
         if installed_current(install.SYSTEM_HELPER):
             print(f"py-lockkeyboard: the package's helper ({install.SYSTEM_HELPER}) is installed already.")
             return 0
-        return run_installer("install", str(GRABBER))
+        if installed_current(install.HELPER):
+            # Ya está al día: sin contraseña, solo la entrada del menú
+            print(f"py-lockkeyboard: the helper ({install.HELPER}) is up to date.")
+            code = 0
+        else:
+            code = run_installer("install", str(GRABBER))
+        if code == 0:
+            # La entrada del menú no pide root: va en la carpeta del usuario
+            for path in desktop.install():
+                print(f"installed {path}")
+        return code
     if args.uninstall_helper:
-        return run_installer("uninstall")
+        code = run_installer("uninstall")
+        for path in desktop.uninstall():
+            print(f"removed {path}")
+        return code
     # Un ayudante instalado de otra versión sigue sirviendo, pero conviene ponerlo al día
     helper = installed_helper()
     if helper and not installed_current(helper):
@@ -387,7 +412,10 @@ def main(argv: list[str] | None = None) -> int:
 
     import tkinter as tk
 
-    root = tk.Tk()
+    # La clase de la ventana es la de StartupWMClass: así el escritorio la
+    # junta con su entrada del menú y su ícono
+    root = tk.Tk(className="py-lockkeyboard")
+    set_icon(root)
     window = LockWindow(root, args.seconds, args.lap or args.seconds)
     window.start()
     root.mainloop()

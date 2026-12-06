@@ -1,6 +1,18 @@
 Changes
 =======
 
+## 0.2.0 (2026-12-06)
+
+- `--install-helper` also creates a menu entry, "Lock keyboard", for your
+  account (`~/.local/share/applications`), with its icon, that starts the
+  program from the source folder it was installed from.
+  `--uninstall-helper` removes it too. It has the same name as the RPM's
+  entry, so the menu never shows two.
+- When the helper is installed already and up to date, `--install-helper`
+  asks for no password: it only adds the menu entry.
+- The window has the program's icon, and the class `py-lockkeyboard`, so
+  that the desktop matches it with its menu entry.
+
 ## 0.1.0 (2026-12-06)
 
 The first version.

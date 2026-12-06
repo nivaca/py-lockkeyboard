@@ -5,7 +5,7 @@ py-lockkeyboard is a small window that locks the keyboard for a while, so
 that it can be cleaned without typing anything by accident. Nicolas
 Vaughan made it in December 2026, for his own desk: a keyboard needs a
 cloth now and then, and turning the computer off for that is too much.
-Here I explain how it was made, in seven stages.
+Here I explain how it was made, in eight stages.
 
 py-lockkeyboard is free software, under the GNU General Public License,
 version 3 or later. It uses only Python's standard library, with Tkinter
@@ -176,10 +176,38 @@ if that works is the tag made, signed and verified, and pushed with
 `main` to GitHub, where the release gets every file, its signature and
 the public key.
 
+The first run of the release stopped in the `%check` of the RPM: a test
+found that `docs/DESCRIPCIÓN_es.md` was not in the source tarball. Without
+`-z`, `git ls-files` writes such names quoted, with octal escapes, and
+the build took them for files that did not exist. With `-z` the names
+come as they are.
+
+8. A menu entry when running from the source
+--------------------------------------------
+
+The RPM had a menu entry from the start, but running from the source
+there was none. In 0.2.0 `--install-helper` also writes one for the
+account, in `~/.local/share/applications` (or `$XDG_DATA_HOME`), with the
+icon next to it in the hicolor theme. It is the RPM's own entry, now kept
+in the package next to the code so that both use one copy, with another
+`Exec`: the Python of the environment it was installed from, with `-m
+py_lockkeyboard`, and the same path as `TryExec`, so that the entry goes
+away from the menu if that environment is deleted. Arguments are quoted
+as the desktop entry rules ask, and `%` doubled. The file has the same
+name as the RPM's, and an entry in the user's folder hides the system's,
+so the menu never shows two. `--uninstall-helper` removes it with the
+rest.
+
+Since the helper was already installed on my machine, `--install-helper`
+now asks for no password when the helper is up to date, and only adds
+the entry. The window also got the icon (Tk 9 reads SVG) and the class
+`py-lockkeyboard`, which the entry names in `StartupWMClass`, so that the
+desktop puts the window with its entry.
+
 Testing
 -------
 
-There are 49 tests, in seven files, run in parallel by `tools/test.py`.
+There are 55 tests, in eight files, run in parallel by `tools/test.py`.
 They check the reading of the device list (with a real sample of my
 machine, and a second one with a laptop keyboard, an I2C and a PS/2
 touchpad, a TrackPoint, a keyboard with its own touchpad, a gaming mouse
@@ -196,9 +224,12 @@ rule naming only the helper, the installed helper running with the
 system's Python, the removing, the choice among the three ways to lock,
 and the check of the installed version. Others check the signing of a
 release (with a throwaway key, never mine) and that the spec, the
-launcher and the versions agree with the code. The real grab, which needs
+launcher and the versions agree with the code, that the source tarball
+keeps names that are not ASCII, and the menu entry: where it goes, its
+`Exec` quoted, its validity (`desktop-file-validate`), and its removing.
+The real grab, which needs
 the password and a real keyboard, is not part of the tests.
 
-The program has 7 Python files in `src/` (about 960 lines) and 7 test
-files (about 690 lines); the tools for testing, building and releasing
+The program has 8 Python files in `src/` (about 1,090 lines) and 8 test
+files (about 770 lines); the tools for testing, building and releasing
 add three more.

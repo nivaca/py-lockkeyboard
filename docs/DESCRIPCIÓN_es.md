@@ -1,4 +1,4 @@
-# py-lockkeyboard 0.1.0: descripción
+# py-lockkeyboard 0.2.0: descripción
 
 ## Análisis
 
@@ -12,11 +12,11 @@ Son dos procesos. La ventana (`app.py`) muestra el reloj y los botones; el ayuda
 
 Se hablan por una tubería, una línea por mensaje. El ayudante dice qué dispositivos tomó (`device RUTA NOMBRE`), luego `locked N`, y al final `released`; los fallos van como `error TEXTO`. La ventana le manda `deadline SEGUNDOS` cada vez que se suma una vuelta, y `release` al terminar. El fin de la tubería también lo hace soltar todo, y el ayudante tiene un plazo propio (el tiempo del reloj más diez segundos), de modo que ni una ventana colgada puede dejar el teclado bloqueado.
 
-Los demás módulos son pequeños: `countdown.py` lleva la cuenta regresiva, aparte de Tk; `interface.py` traduce los textos de la ventana, e `install.py` instala el ayudante en el sistema.
+Los demás módulos son pequeños: `countdown.py` lleva la cuenta regresiva, aparte de Tk; `interface.py` traduce los textos de la ventana, `install.py` instala el ayudante en el sistema, y `desktop.py` escribe la entrada del menú para quien corre el programa desde el código fuente.
 
 ## Implementación
 
-Está escrito en Python 3.14, con la biblioteca estándar y Tkinter (ttk) para la ventana. Tiene siete archivos en `src/` (unas 960 líneas).
+Está escrito en Python 3.14, con la biblioteca estándar y Tkinter (ttk) para la ventana. Tiene ocho archivos en `src/` (unas 1090 líneas).
 
 ### El bloqueo
 
@@ -46,7 +46,7 @@ Un reloj grande (M:SS), una barra de progreso, una línea de estado y dos botone
 
 ## Validación
 
-Hay 49 pruebas en siete archivos, que `tools/test.py` corre en paralelo, cada archivo en un proceso propio. Revisan la lectura de la lista de dispositivos (con una muestra real del equipo del autor y otra con teclado de portátil, touchpads I2C y PS/2, TrackPoint, teclado con touchpad propio, ratón de juego con interfaz de teclado, tableta de lápiz y aparatos Bluetooth), la elección de teclados y de sus interfaces extra, que ningún puntero se tome nunca, el protocolo del ayudante (soltar, fin de la entrada, plazo vencido y plazo nuevo, líneas malas), que el ayudante arranque como archivo suelto, la cuenta regresiva y sus vueltas, las traducciones y la ventana misma, en una pantalla virtual (Xvfb) con un ayudante falso: bloquear, sumar una vuelta, desbloquear, el fin del tiempo, una contraseña cancelada y un fallo de `pkexec` con su mensaje; también el `SHELL` que recibe `pkexec`, el tope de dos horas y la instalación: los dos archivos con sus permisos, la regla que nombra solo al ayudante, el ayudante instalado corriendo con el Python del sistema, la desinstalación, la elección del camino y el aviso de versión. Otras revisan la firma de una versión (con una clave desechable) y que el spec, el lanzador y las versiones coincidan con el código. El bloqueo real, que pide la contraseña y un teclado de verdad, queda fuera de las pruebas.
+Hay 55 pruebas en ocho archivos, que `tools/test.py` corre en paralelo, cada archivo en un proceso propio. Revisan la lectura de la lista de dispositivos (con una muestra real del equipo del autor y otra con teclado de portátil, touchpads I2C y PS/2, TrackPoint, teclado con touchpad propio, ratón de juego con interfaz de teclado, tableta de lápiz y aparatos Bluetooth), la elección de teclados y de sus interfaces extra, que ningún puntero se tome nunca, el protocolo del ayudante (soltar, fin de la entrada, plazo vencido y plazo nuevo, líneas malas), que el ayudante arranque como archivo suelto, la cuenta regresiva y sus vueltas, las traducciones y la ventana misma, en una pantalla virtual (Xvfb) con un ayudante falso: bloquear, sumar una vuelta, desbloquear, el fin del tiempo, una contraseña cancelada y un fallo de `pkexec` con su mensaje; también el `SHELL` que recibe `pkexec`, el tope de dos horas y la instalación: los dos archivos con sus permisos, la regla que nombra solo al ayudante, el ayudante instalado corriendo con el Python del sistema, la desinstalación, la elección del camino y el aviso de versión. Otras revisan la firma de una versión (con una clave desechable) que el spec, el lanzador y las versiones coincidan con el código, que el tarball conserve los nombres que no son ASCII, y la entrada del menú (dónde va, su `Exec` entre comillas, su validez, su borrado). El bloqueo real, que pide la contraseña y un teclado de verdad, queda fuera de las pruebas.
 
 ## Plataforma
 
@@ -54,4 +54,4 @@ Funciona en Linux, con Wayland o con X11, porque el bloqueo lo hace el núcleo. 
 
 ## Ambiente
 
-Fue desarrollado en Fedora 45, con KDE Plasma en Wayland, y uv para el entorno de Python. El código está en https://github.com/nivaca/py-lockkeyboard, con las versiones en su página de versiones (RPM, código fuente y rueda, cada uno firmado, con `SHA256SUMS` y la clave pública). En Fedora se instala desde Copr (`sudo dnf copr enable nivaca/py-lockkeyboard` y `sudo dnf install py-lockkeyboard`); el RPM trae el ayudante y su regla de polkit, y una entrada en el menú, «Bloquear el teclado». Desde el código fuente se corre con `uv run py-lockkeyboard`, y `--install-helper` instala el ayudante. `--seconds N` y `--lap N` cambian la duración y la vuelta. No guarda configuración: todo va en la línea de comandos. `tools/release.py` hace las versiones: Copr primero, luego la etiqueta firmada y GitHub. Es software libre, bajo la Licencia Pública General de GNU, versión 3 o posterior.
+Fue desarrollado en Fedora 45, con KDE Plasma en Wayland, y uv para el entorno de Python. El código está en https://github.com/nivaca/py-lockkeyboard, con las versiones en su página de versiones (RPM, código fuente y rueda, cada uno firmado, con `SHA256SUMS` y la clave pública). En Fedora se instala desde Copr (`sudo dnf copr enable nivaca/py-lockkeyboard` y `sudo dnf install py-lockkeyboard`); el RPM trae el ayudante y su regla de polkit, y una entrada en el menú, «Bloquear el teclado». Desde el código fuente se corre con `uv run py-lockkeyboard`, y `--install-helper` instala el ayudante y una entrada del menú para la cuenta (en `~/.local/share/applications`, con el mismo nombre que la del RPM, para que no aparezcan dos), que arranca el programa con el Python de ese entorno. `--seconds N` y `--lap N` cambian la duración y la vuelta. No guarda configuración: todo va en la línea de comandos. `tools/release.py` hace las versiones: Copr primero, luego la etiqueta firmada y GitHub. Es software libre, bajo la Licencia Pública General de GNU, versión 3 o posterior.

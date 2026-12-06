@@ -1,6 +1,18 @@
 Cambios
 =======
 
+## 0.2.0 (2026-12-06)
+
+- `--install-helper` crea además una entrada en el menú, «Bloquear el
+  teclado», para la cuenta (`~/.local/share/applications`), con su ícono,
+  que arranca el programa desde la carpeta del código fuente de la que se
+  instaló. `--uninstall-helper` también la quita. Tiene el mismo nombre que
+  la del RPM, así que el menú nunca muestra dos.
+- Si el ayudante ya está instalado y al día, `--install-helper` no pide
+  contraseña: solo añade la entrada del menú.
+- La ventana tiene el ícono del programa y la clase `py-lockkeyboard`, para
+  que el escritorio la junte con su entrada del menú.
+
 ## 0.1.0 (2026-12-06)
 
 La primera versión.

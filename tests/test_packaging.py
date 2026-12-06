@@ -31,7 +31,7 @@ def test_versions_agree():
 def test_launcher_and_desktop_entry():
     launcher = (ROOT / "packaging" / "py-lockkeyboard").read_text()
     assert "/usr/share/py-lockkeyboard" in launcher and "-m py_lockkeyboard" in launcher
-    desktop = (ROOT / "packaging" / "io.github.nivaca.lockkeyboard.desktop").read_text()
+    desktop = (ROOT / "src" / "py_lockkeyboard" / "io.github.nivaca.lockkeyboard.desktop").read_text()
     assert "Exec=py-lockkeyboard" in desktop and "Icon=io.github.nivaca.lockkeyboard" in desktop
 
 
