@@ -34,6 +34,11 @@ KEY_BYTES = (0x2FF + 7) // 8 + 1
 EV_KEY, EV_REL, EV_ABS, EV_REP = 1, 2, 3, 20
 # Teclas que solo tiene un teclado de verdad: Q, A, Z, Intro, Espacio
 TYPING_KEYS = (16, 30, 44, 28, 57)
+# Botones de punteros: de ratón (BTN_LEFT..BTN_TASK), de tableta y pantalla
+# táctil (BTN_DIGI..BTN_STYLUS3, con BTN_TOUCH y BTN_TOOL_FINGER)
+POINTER_BUTTONS = (*range(0x110, 0x118), *range(0x140, 0x150))
+# Manejadores que solo tienen los punteros y los mandos de juego
+POINTER_HANDLERS = ("mouse", "js")
 
 # Bits de cada palabra de los mapas en /proc (un long de C)
 WORD_BITS = struct.calcsize("l") * 8
@@ -52,6 +57,7 @@ class Device:
 
     name: str = ""
     phys: str = ""
+    uniq: str = ""
     handlers: list[str] = field(default_factory=list)
     ev: int = 0
     key: int = 0
@@ -69,6 +75,13 @@ class Device:
         """Phys without its last part: the same for every interface of one device."""
         return self.phys.rsplit("/", 1)[0] if "/" in self.phys else self.phys
 
+    @property
+    def group(self) -> tuple[str, str]:
+        """Lo que comparten las interfaces de un mismo aparato: el puerto y
+        el Uniq (en Bluetooth el Phys es el del adaptador, igual para todos,
+        y lo que distingue cada aparato es su dirección, en Uniq)."""
+        return self.port, self.uniq
+
     def has_ev(self, bit: int) -> bool:
         return bool(self.ev >> bit & 1)
 
@@ -77,8 +90,15 @@ class Device:
 
     @property
     def pointer(self) -> bool:
-        """Whether it moves a pointer or a wheel (a mouse, a touchpad)."""
-        return self.has_ev(EV_REL) or self.has_ev(EV_ABS)
+        """Whether it is, or may be, a pointer: a mouse, touchpad, trackpoint,
+        tablet, touch screen or joystick. Such a device is never locked."""
+        # Ejes relativos (ratón, rueda) o absolutos (touchpad, tableta)
+        if self.has_ev(EV_REL) or self.has_ev(EV_ABS):
+            return True
+        # Botones de ratón o de toque, aunque no tenga ejes
+        if any(self.has_key(k) for k in POINTER_BUTTONS):
+            return True
+        return any(h.startswith(POINTER_HANDLERS) for h in self.handlers)
 
     @property
     def typing(self) -> bool:
@@ -110,6 +130,8 @@ def parse(text: str, bits: int = WORD_BITS) -> list[Device]:
                 seen = True
             elif kind == "P" and key == "Phys":
                 dev.phys = value
+            elif kind == "U" and key == "Uniq":
+                dev.uniq = value
             elif kind == "H" and key == "Handlers":
                 dev.handlers = value.split()
             elif kind == "B" and key == "EV":
@@ -124,24 +146,36 @@ def parse(text: str, bits: int = WORD_BITS) -> list[Device]:
 def keyboards(devices: list[Device]) -> list[Device]:
     """Los teclados que hay que bloquear.
 
-    Entran los teclados de verdad y, de su mismo aparato (el mismo puerto),
-    las interfaces de teclas extra (multimedia, apagado) que no mueven un
-    puntero: así la rueda de un ratón inalámbrico sigue andando.
+    Entran los teclados de verdad y, de su mismo aparato (el mismo puerto y
+    el mismo Uniq), las interfaces de teclas extra (multimedia, apagado).
+    Nada que sea o pueda ser un puntero entra nunca: ni ratones ni touchpads,
+    ni la interfaz que lleva la rueda de un ratón inalámbrico.
     """
     full = [d for d in devices if d.typing and d.node]
-    ports = {d.port for d in full if d.port}
+    groups = {d.group for d in full if d.port}
     extra = [d for d in devices
-             if d not in full and d.node and d.port in ports
-             and "kbd" in d.handlers and d.has_ev(EV_KEY) and not d.pointer]
+             if all(d is not f for f in full) and d.node and d.group in groups
+             and "kbd" in d.handlers and d.has_ev(EV_KEY)]
+    # Última barrera: un puntero queda libre pase lo que pase
+    chosen = [d for d in full + extra if not d.pointer]
     # Keep the order of /proc
-    chosen = full + extra
-    return [d for d in devices if d in chosen]
+    return [d for d in devices if any(d is c for c in chosen)]
+
+
+def pointers(devices: list[Device]) -> list[Device]:
+    """Los punteros, que siempre quedan libres (para --list)."""
+    return [d for d in devices if d.pointer and d.node]
+
+
+def scan(path: str = PROC_DEVICES) -> list[Device]:
+    """Every input device of this computer."""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        return parse(f.read())
 
 
 def detect(path: str = PROC_DEVICES) -> list[Device]:
     """The keyboards of this computer."""
-    with open(path, encoding="utf-8", errors="replace") as f:
-        return keyboards(parse(f.read()))
+    return keyboards(scan(path))
 
 
 def keys_down(fd: int) -> bool:

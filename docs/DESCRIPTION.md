@@ -5,7 +5,7 @@ py-lockkeyboard is a small window that locks the keyboard for a while, so
 that it can be cleaned without typing anything by accident. Nicolas
 Vaughan made it in December 2026, for his own desk: a keyboard needs a
 cloth now and then, and turning the computer off for that is too much.
-Here I explain how it was made, in three stages.
+Here I explain how it was made, in four stages.
 
 py-lockkeyboard is free software, under the GNU General Public License,
 version 3 or later. It uses only Python's standard library, with Tkinter
@@ -87,12 +87,35 @@ countdown is a small class of its own, apart from Tk, so that it can be
 tested with a fake clock. The interface is in English and Spanish, after
 the language of the system.
 
+4. Mice and touchpads, checked again
+------------------------------------
+
+Mice and touchpads must keep working, since the mouse is the only way to
+cancel. My desktop has no touchpad, so I went over the rule again against
+the devices it does not have, and found two weak points. A device counted
+as a pointer only if it had movement axes; now mouse buttons, touch and
+pen buttons, or a `mouse` or `js` handler are enough too, and the
+pointer test is applied once more to the final list, extras included, as
+a last barrier. And on Bluetooth every device has the adapter's address
+as its `Phys`, so a Bluetooth keyboard would have taken as its "extra
+keys" the play and pause of a headset, or the keys of a Bluetooth mouse.
+The device's own address, in `Uniq`, now goes with the port to tell one
+device from another.
+
+The price of putting pointers first is one case left out: a keyboard with
+a touchpad on the same input device (some small wireless ones) is not
+locked at all. `--list` now shows both lists, what would be locked and
+the pointers left free.
+
 Testing
 -------
 
-There are 25 tests, in four files, run in parallel by `tools/test.py`.
+There are 30 tests, in four files, run in parallel by `tools/test.py`.
 They check the reading of the device list (with a real sample of my
-machine), the choice of keyboards and of their extra interfaces, the
+machine, and a second one with a laptop keyboard, an I2C and a PS/2
+touchpad, a TrackPoint, a keyboard with its own touchpad, a gaming mouse
+with a keyboard interface, a pen tablet and Bluetooth devices), the choice
+of keyboards and of their extra interfaces, that no pointer is ever taken, the
 protocol of the helper (release, end of input, deadline and new
 deadline, bad lines), that the helper runs as a loose file, the
 countdown and its laps, the translations, and the window itself, in a
@@ -100,5 +123,5 @@ virtual display (Xvfb) with a fake helper: locking, a lap, unlocking, the
 time running out, and a cancelled password. The real grab, which needs
 the password and a real keyboard, is not part of the tests.
 
-The program has 6 Python files in `src/` (about 700 lines) and 4 test
-files (about 360 lines).
+The program has 6 Python files in `src/` (about 740 lines) and 4 test
+files (about 420 lines).

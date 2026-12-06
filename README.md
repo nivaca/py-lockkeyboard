@@ -22,8 +22,13 @@ The program finds the keyboards in `/proc/bus/input/devices` and takes
 them with the kernel's `EVIOCGRAB`, which works the same on Wayland and
 on X11. Only true keyboards are taken (they must have letters and key
 repeat), together with the extra-key interfaces of the same device, such
-as their multimedia or power keys; anything that moves a pointer or a
-wheel is left alone. `py-lockkeyboard --list` shows what would be locked.
+as their multimedia or power keys. Mice, touchpads, trackpoints, tablets
+and touch screens are never locked: nothing with movement axes, mouse or
+touch buttons, or a mouse handler is taken, not even the interface of a
+wireless receiver that carries the wheel of the mouse. A keyboard with a
+touchpad built into the same device is therefore left unlocked.
+`py-lockkeyboard --list` shows what would be locked and what is left
+free.
 
 Taking an input device needs access to `/dev/input`. If your account has
 it (it is in the `input` group), the program locks at once; if not, it
@@ -56,7 +61,8 @@ Options:
   from 1 to 3600);
 - `-l`, `--lap N`: seconds that the + button adds (default: the same as
   `--seconds`);
-- `--list`: list the keyboards that would be locked, and exit.
+- `--list`: list the keyboards that would be locked and the pointers left
+  free, and exit.
 
 The interface is in English and Spanish, after the language of the
 system.

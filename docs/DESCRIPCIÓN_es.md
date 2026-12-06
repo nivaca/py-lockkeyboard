@@ -16,7 +16,7 @@ Los demás módulos son pequeños: `countdown.py` lleva la cuenta regresiva, apa
 
 ## Implementación
 
-Está escrito en Python 3.14, con la biblioteca estándar y Tkinter (ttk) para la ventana. Tiene seis archivos en `src/` (unas 700 líneas).
+Está escrito en Python 3.14, con la biblioteca estándar y Tkinter (ttk) para la ventana. Tiene seis archivos en `src/` (unas 740 líneas).
 
 ### El bloqueo
 
@@ -26,7 +26,11 @@ Si la cuenta puede leer los dispositivos (está en el grupo `input`), la ventana
 
 ### Qué es un teclado
 
-`/proc/bus/input/devices` describe cada dispositivo con sus tipos de evento y sus teclas, como mapas de bits. Tomar todo lo que tiene el manejador kbd era demasiado: entraban los botones de encendido, las teclas especiales del portátil y la interfaz «Consumer Control» del receptor Logitech, que lleva la rueda horizontal del ratón. Quedó otra regla: un teclado de verdad tiene repetición de teclas, las teclas Q, A, Z, Intro y Espacio, y ningún eje; del mismo aparato (el mismo `Phys` sin su última parte) se toman también las interfaces con teclas y sin ejes, como las multimedia. `--list` muestra la elección sin bloquear nada.
+`/proc/bus/input/devices` describe cada dispositivo con sus tipos de evento y sus teclas, como mapas de bits. Tomar todo lo que tiene el manejador kbd era demasiado: entraban los botones de encendido, las teclas especiales del portátil y la interfaz «Consumer Control» del receptor Logitech, que lleva la rueda horizontal del ratón. Quedó otra regla: un teclado de verdad tiene repetición de teclas, las teclas Q, A, Z, Intro y Espacio, y ningún eje; del mismo aparato (el mismo `Phys` sin su última parte) se toman también las interfaces con teclas y sin ejes, como las multimedia. `--list` muestra la elección sin bloquear nada: lo que se bloquearía y los punteros que quedan libres.
+
+### Ratones y touchpads, siempre libres
+
+El ratón es la única manera de cancelar, así que ningún puntero se bloquea. Cuenta como puntero todo lo que tenga ejes de movimiento, botones de ratón, de toque o de lápiz, o un manejador `mouse` o `js`, y esa prueba se aplica otra vez a la lista final, como última barrera. En Bluetooth todos los aparatos tienen como `Phys` la dirección del adaptador; por eso el aparato se reconoce por el puerto junto con su propia dirección (`Uniq`), y un teclado Bluetooth no arrastra las teclas de unos auriculares ni las de un ratón. Un teclado con touchpad en el mismo dispositivo queda sin bloquear.
 
 ### La tecla de la contraseña
 
@@ -38,7 +42,7 @@ Un reloj grande (M:SS), una barra de progreso, una línea de estado, los nombres
 
 ## Validación
 
-Hay 25 pruebas en cuatro archivos, que `tools/test.py` corre en paralelo, cada archivo en un proceso propio. Revisan la lectura de la lista de dispositivos (con una muestra real del equipo del autor), la elección de teclados y de sus interfaces extra, el protocolo del ayudante (soltar, fin de la entrada, plazo vencido y plazo nuevo, líneas malas), que el ayudante arranque como archivo suelto, la cuenta regresiva y sus vueltas, las traducciones y la ventana misma, en una pantalla virtual (Xvfb) con un ayudante falso: bloquear, sumar una vuelta, desbloquear, el fin del tiempo y una contraseña cancelada. El bloqueo real, que pide la contraseña y un teclado de verdad, queda fuera de las pruebas.
+Hay 30 pruebas en cuatro archivos, que `tools/test.py` corre en paralelo, cada archivo en un proceso propio. Revisan la lectura de la lista de dispositivos (con una muestra real del equipo del autor y otra con teclado de portátil, touchpads I2C y PS/2, TrackPoint, teclado con touchpad propio, ratón de juego con interfaz de teclado, tableta de lápiz y aparatos Bluetooth), la elección de teclados y de sus interfaces extra, que ningún puntero se tome nunca, el protocolo del ayudante (soltar, fin de la entrada, plazo vencido y plazo nuevo, líneas malas), que el ayudante arranque como archivo suelto, la cuenta regresiva y sus vueltas, las traducciones y la ventana misma, en una pantalla virtual (Xvfb) con un ayudante falso: bloquear, sumar una vuelta, desbloquear, el fin del tiempo y una contraseña cancelada. El bloqueo real, que pide la contraseña y un teclado de verdad, queda fuera de las pruebas.
 
 ## Plataforma
 

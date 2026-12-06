@@ -22,8 +22,12 @@ El programa busca los teclados en `/proc/bus/input/devices` y los toma con
 `EVIOCGRAB`, del núcleo, que funciona igual en Wayland y en X11. Solo toma
 teclados de verdad (con letras y repetición de teclas), y con ellos las
 interfaces de teclas extra del mismo aparato, como las multimedia o la de
-apagado; lo que mueve un puntero o una rueda queda libre.
-`py-lockkeyboard --list` muestra qué se bloquearía.
+apagado. Ratones, touchpads, trackpoints, tabletas y pantallas táctiles
+nunca se bloquean: no se toma nada que tenga ejes de movimiento, botones de
+ratón o de toque, o un manejador de ratón, ni siquiera la interfaz de un
+receptor inalámbrico que lleva la rueda del ratón. Por eso un teclado con
+touchpad en el mismo dispositivo queda sin bloquear.
+`py-lockkeyboard --list` muestra qué se bloquearía y qué queda libre.
 
 Tomar un dispositivo de entrada pide acceso a `/dev/input`. Si la cuenta lo
 tiene (está en el grupo `input`), el programa bloquea enseguida; si no,
@@ -56,7 +60,8 @@ Opciones:
   omisión, de 1 a 3600);
 - `-l`, `--lap N`: los segundos que suma el botón + (por omisión, los
   mismos de `--seconds`);
-- `--list`: muestra los teclados que se bloquearían, y sale.
+- `--list`: muestra los teclados que se bloquearían y los punteros que
+  quedan libres, y sale.
 
 La interfaz está en inglés y en español, según el idioma del sistema.
 

@@ -53,6 +53,58 @@ def test_pointers_and_buttons_stay_free():
     assert not any(n in names for n in ("Sleep Button", "Power Button", "Video Bus", "HP WMI hotkeys"))
 
 
+OTHER = (Path(__file__).parent / "devices_other.txt").read_text()
+
+
+def test_laptop_bluetooth_and_odd_devices():
+    # Teclado de portátil, teclado Bluetooth, y el teclado que trae el ratón G502
+    assert chosen(OTHER) == [
+        "AT Translated Set 2 keyboard",
+        "Logitech G502 HERO Gaming Mouse Keyboard",
+        "Magic Keyboard",
+    ]
+
+
+def test_every_pointer_stays_free():
+    for text in (SAMPLE, OTHER):
+        devices = grabber.parse(text, bits=64)
+        # Por nodo, no por nombre: dos del receptor Logitech se llaman igual
+        taken = {d.node for d in grabber.keyboards(devices)}
+        free = {d.node for d in grabber.pointers(devices)}
+        assert free and not taken & free
+    free = {d.name for d in grabber.pointers(grabber.parse(OTHER, bits=64))}
+    assert free >= {
+        "ELAN0790:00 04F3:3140 Touchpad",
+        "SynPS/2 Synaptics TouchPad",
+        "TPPS/2 Elan TrackPoint",
+        "Mini Keyboard with Touchpad",
+        "Logitech G502 HERO Gaming Mouse",
+        "Wacom Intuos S Pen",
+        "Wacom Intuos S Pad",
+        "MX Master 3S Mouse",
+    }
+
+
+def test_keyboard_with_its_own_touchpad_is_left_free():
+    # Teclado y touchpad en un mismo dispositivo: gana el puntero
+    assert "Mini Keyboard with Touchpad" not in chosen(OTHER)
+
+
+def test_pointer_buttons_without_axes():
+    # Botones de ratón, o un manejador mouseN, bastan para dejarlo libre
+    buttons = grabber.Device(name="x", handlers=["kbd", "event1"], ev=1 << grabber.EV_KEY, key=1 << 0x110)
+    handler = grabber.Device(name="y", handlers=["kbd", "mouse0", "event2"], ev=1 << grabber.EV_KEY)
+    assert buttons.pointer and handler.pointer
+
+
+def test_bluetooth_extras_by_device_not_by_adapter():
+    # Todo Bluetooth comparte el Phys del adaptador: los auriculares y las
+    # teclas del ratón MX no son extras del Magic Keyboard
+    names = chosen(OTHER)
+    assert "Headphones (AVRCP)" not in names
+    assert "MX Master 3S Keyboard" not in names
+
+
 def test_no_keyboard_no_extras():
     # Sin el teclado Dell, sus interfaces extra tampoco entran
     blocks = [b for b in SAMPLE.split("\n\n") if 'Name="Dell KB216 Wired Keyboard"' not in b]

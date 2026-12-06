@@ -270,13 +270,19 @@ def main(argv: list[str] | None = None) -> int:
                         help="how long the keyboard stays locked (default: 30)")
     parser.add_argument("-l", "--lap", type=seconds_arg,
                         help="seconds that the + button adds (default: the same as --seconds)")
-    parser.add_argument("--list", action="store_true", help="list the keyboards that would be locked, and exit")
+    parser.add_argument("--list", action="store_true", help="list the keyboards that would be locked and the pointers left free, and exit")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     args = parser.parse_args(argv)
 
     if args.list:
-        for dev in grabber.detect():
-            print(f"{dev.node}\t{dev.name}")
+        devices = grabber.scan()
+        # Lo que se bloquearía, y los punteros, que quedan libres
+        print("Locked:")
+        for dev in grabber.keyboards(devices):
+            print(f"  {dev.node}\t{dev.name}")
+        print("Left free (pointers):")
+        for dev in grabber.pointers(devices):
+            print(f"  {dev.node}\t{dev.name}")
         return 0
 
     # Sin pkexec ni acceso directo no hay manera de bloquear
