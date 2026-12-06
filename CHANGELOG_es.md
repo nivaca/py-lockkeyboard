@@ -1,6 +1,14 @@
 Cambios
 =======
 
+## 0.2.1 (2026-12-06)
+
+- `--install-helper` escribe la entrada del menú también cuando el RPM
+  está instalado. Antes encontraba el ayudante del paquete y se detenía,
+  sin entrada. La entrada de la cuenta tiene el nombre de la del paquete,
+  así que ocupa su lugar y arranca la copia desde la que se instaló;
+  `--uninstall-helper` la quita, y vuelve la del paquete.
+
 ## 0.2.0 (2026-12-06)
 
 - `--install-helper` crea además una entrada en el menú, «Bloquear el

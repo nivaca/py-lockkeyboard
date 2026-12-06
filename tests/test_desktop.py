@@ -56,3 +56,50 @@ def test_default_command_runs_this_program():
     assert desktop.source_command() == [sys.executable, "-m", "py_lockkeyboard"]
     done = subprocess.run([*desktop.source_command(), "--version"], capture_output=True, text=True)
     assert done.returncode == 0 and "py-lockkeyboard" in done.stdout
+
+
+@pytest.fixture
+def no_root(monkeypatch, tmp_path):
+    """--install-helper sin pkexec ni carpetas reales: lo que hace, anotado."""
+    from py_lockkeyboard import app
+
+    calls = []
+    monkeypatch.setattr(app, "run_installer", lambda *a: calls.append(a) or 0)
+    monkeypatch.setattr(desktop, "data_home", lambda env=None: tmp_path)
+    return app, calls, tmp_path
+
+
+def test_install_helper_writes_entry_with_the_package(no_root, monkeypatch, capsys):
+    app, calls, data = no_root
+    # El ayudante del RPM está al día: no se instala otro, pero sí la entrada
+    monkeypatch.setattr(app, "installed_current", lambda path=None: path == app.install.SYSTEM_HELPER)
+    assert app.main(["--install-helper"]) == 0
+    assert calls == []
+    assert desktop.entry_path(data).exists() and desktop.icon_path(data).exists()
+    assert "instead of the package's" in capsys.readouterr().out
+
+
+def test_install_helper_writes_entry_from_source(no_root, monkeypatch, capsys):
+    app, calls, data = no_root
+    # Sin RPM ni ayudante: pkexec instala el ayudante, y luego la entrada
+    monkeypatch.setattr(app, "installed_current", lambda path=None: None)
+    assert app.main(["--install-helper"]) == 0
+    assert calls == [("install", str(app.GRABBER))]
+    assert desktop.entry_path(data).exists()
+    assert "instead of the package's" not in capsys.readouterr().out
+
+
+def test_install_helper_failed_writes_nothing(no_root, monkeypatch):
+    app, calls, data = no_root
+    monkeypatch.setattr(app, "installed_current", lambda path=None: None)
+    monkeypatch.setattr(app, "run_installer", lambda *a: 126)
+    assert app.main(["--install-helper"]) == 126
+    assert not desktop.entry_path(data).exists()
+
+
+def test_uninstall_helper_removes_entry(no_root):
+    app, calls, data = no_root
+    desktop.install(data)
+    assert app.main(["--uninstall-helper"]) == 0
+    assert calls == [("uninstall",)]
+    assert not desktop.entry_path(data).exists()

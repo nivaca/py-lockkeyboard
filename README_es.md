@@ -45,8 +45,10 @@ que deja a la sesión local activa correr ese archivo, y nada más, sin
 contraseña. Añade además una entrada en el menú, «Bloquear el teclado»,
 para la cuenta (`~/.local/share/applications/io.github.nivaca.lockkeyboard.desktop`,
 con su ícono), que arranca el programa desde esta carpeta del código
-fuente; si el ayudante ya está al día, solo se añade la entrada, sin
-contraseña. `--uninstall-helper` lo quita todo. Después de poner al día el
+fuente; si el ayudante ya está al día, o está el del RPM, solo se añade
+la entrada, sin contraseña. Con el RPM instalado, esta entrada ocupa en el
+menú el lugar de la del paquete. `--uninstall-helper` lo quita todo, y
+vuelve la entrada del paquete. Después de poner al día el
 programa hay que correr `--install-helper` otra vez (el programa lo avisa
 cuando el ayudante instalado es de otra versión). Sin el ayudante
 instalado, cada bloqueo pide la contraseña por `pkexec`. Las cuentas del

@@ -1,6 +1,14 @@
 Changes
 =======
 
+## 0.2.1 (2026-12-06)
+
+- `--install-helper` writes the menu entry also when the RPM is
+  installed. Before, it found the package's helper and stopped, with no
+  entry. The entry for your account has the package's name, so it takes
+  the package entry's place and starts the copy you installed it from;
+  `--uninstall-helper` removes it, and the package's comes back.
+
 ## 0.2.0 (2026-12-06)
 
 - `--install-helper` also creates a menu entry, "Lock keyboard", for your

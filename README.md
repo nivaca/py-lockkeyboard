@@ -45,8 +45,10 @@ that lets the active local session run that file, and nothing else, with
 no password. It also adds a menu entry, "Lock keyboard", for your account
 (`~/.local/share/applications/io.github.nivaca.lockkeyboard.desktop`, with
 its icon), which starts the program from this source folder; if the
-helper is already up to date, only the entry is added, with no password.
-`--uninstall-helper` removes all of them. After an update of the
+helper is already up to date, or the RPM's is installed, only the entry
+is added, with no password. With the RPM installed, this entry takes the
+place of the package's in the menu. `--uninstall-helper` removes all of
+them, and the package's entry comes back. After an update of the
 program, run `--install-helper` again (the program says so when the
 installed helper is from another version). Without the installed helper,
 each lock asks for the password through `pkexec`. Accounts in the `input`

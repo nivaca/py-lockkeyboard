@@ -5,7 +5,7 @@ py-lockkeyboard is a small window that locks the keyboard for a while, so
 that it can be cleaned without typing anything by accident. Nicolas
 Vaughan made it in December 2026, for his own desk: a keyboard needs a
 cloth now and then, and turning the computer off for that is too much.
-Here I explain how it was made, in eight stages.
+Here I explain how it was made, in nine stages.
 
 py-lockkeyboard is free software, under the GNU General Public License,
 version 3 or later. It uses only Python's standard library, with Tkinter
@@ -211,10 +211,27 @@ took the same number. The tests now start Xvfb on a random display, wait
 until Tk can open a window on it, try other numbers if not, and skip the
 window tests with a reason if none works.
 
+9. The entry with the package installed
+---------------------------------------
+
+`--install-helper` stopped as soon as it found the RPM's helper up to
+date, since the package needs no second helper; but it stopped before
+the menu entry too, so with the RPM installed it wrote none. That was a
+choice of mine, to keep the package's entry in the menu, and it was the
+wrong one: whoever runs `--install-helper` from the source wants the
+entry. In 0.2.1 it skips only the helper. The entry is written with the
+package's name, so it takes the place of the package's in the menu and
+starts the copy it was installed from, and the program says so;
+`--uninstall-helper` removes it, and the package's entry comes back.
+Four new tests run `--install-helper` and `--uninstall-helper` with a
+fake `pkexec` and a temporary data folder: with the package's helper,
+with none, with a failed installing (no entry is written then), and the
+removing.
+
 Testing
 -------
 
-There are 55 tests, in eight files, run in parallel by `tools/test.py`.
+There are 59 tests, in eight files, run in parallel by `tools/test.py`.
 They check the reading of the device list (with a real sample of my
 machine, and a second one with a laptop keyboard, an I2C and a PS/2
 touchpad, a TrackPoint, a keyboard with its own touchpad, a gaming mouse
@@ -233,10 +250,11 @@ and the check of the installed version. Others check the signing of a
 release (with a throwaway key, never mine) and that the spec, the
 launcher and the versions agree with the code, that the source tarball
 keeps names that are not ASCII, and the menu entry: where it goes, its
-`Exec` quoted, its validity (`desktop-file-validate`), and its removing.
+`Exec` quoted, its validity (`desktop-file-validate`), its removing,
+and what `--install-helper` and `--uninstall-helper` do with it.
 The real grab, which needs
 the password and a real keyboard, is not part of the tests.
 
 The program has 8 Python files in `src/` (about 1,090 lines) and 8 test
-files (about 770 lines); the tools for testing, building and releasing
+files (about 840 lines); the tools for testing, building and releasing
 add three more.

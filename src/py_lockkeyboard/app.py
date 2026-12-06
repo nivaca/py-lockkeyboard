@@ -367,11 +367,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.install_helper:
-        # Con el RPM ya viene un ayudante al día
-        if installed_current(install.SYSTEM_HELPER):
+        packaged = installed_current(install.SYSTEM_HELPER)
+        if packaged:
+            # Con el RPM ya viene un ayudante al día: no hace falta otro
             print(f"py-lockkeyboard: the package's helper ({install.SYSTEM_HELPER}) is installed already.")
-            return 0
-        if installed_current(install.HELPER):
+            code = 0
+        elif installed_current(install.HELPER):
             # Ya está al día: sin contraseña, solo la entrada del menú
             print(f"py-lockkeyboard: the helper ({install.HELPER}) is up to date.")
             code = 0
@@ -381,6 +382,10 @@ def main(argv: list[str] | None = None) -> int:
             # La entrada del menú no pide root: va en la carpeta del usuario
             for path in desktop.install():
                 print(f"installed {path}")
+            if packaged:
+                # Same name as the package's entry: this one wins in the menu
+                print("py-lockkeyboard: the menu entry now starts this copy instead of the package's; "
+                      "--uninstall-helper gives the package's back.")
         return code
     if args.uninstall_helper:
         code = run_installer("uninstall")
