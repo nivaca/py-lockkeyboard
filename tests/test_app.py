@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import random
 import shutil
 import subprocess
 import sys
@@ -35,17 +36,46 @@ FAKE = textwrap.dedent("""
 """)
 
 
+def display_works(number: int) -> bool:
+    """Si Tk puede abrir una ventana en :NUMBER (en otro proceso, por si falla)."""
+    probe = "import tkinter; tkinter.Tk().destroy()"
+    try:
+        done = subprocess.run([sys.executable, "-c", probe], env={**os.environ, "DISPLAY": f":{number}"},
+                              capture_output=True, timeout=10)
+    except subprocess.TimeoutExpired:
+        return False
+    return done.returncode == 0
+
+
+def start_xvfb(number: int) -> subprocess.Popen | None:
+    """Xvfb en :NUMBER, una vez que acepta ventanas; None si no llega a hacerlo."""
+    xvfb = subprocess.Popen(["Xvfb", f":{number}", "-screen", "0", "800x600x24", "-nolisten", "tcp"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    end = time.monotonic() + 5
+    while time.monotonic() < end and xvfb.poll() is None:
+        if display_works(number):
+            return xvfb
+        time.sleep(0.1)
+    xvfb.terminate()
+    xvfb.wait()
+    return None
+
+
 @pytest.fixture(scope="module")
 def display():
-    """A display of its own, so that no window shows on the desktop."""
+    """A display of its own, so that no window shows on the desktop.
+
+    Copr's builder may run two builds side by side, and two Xvfb that take
+    the same display number collide (Rawhide could not connect to :0, once):
+    so a random number, checked with a real window, and other tries."""
     if not shutil.which("Xvfb"):
         pytest.skip("Xvfb is not installed")
-    r, w = os.pipe()
-    xvfb = subprocess.Popen(["Xvfb", "-displayfd", str(w), "-screen", "0", "800x600x24", "-nolisten", "tcp"],
-                            pass_fds=(w,), stderr=subprocess.DEVNULL)
-    os.close(w)
-    number = os.read(r, 64).decode().strip()
-    os.close(r)
+    for number in random.sample(range(100, 900), 4):
+        xvfb = start_xvfb(number)
+        if xvfb:
+            break
+    else:
+        pytest.skip("Xvfb started, but no window could be opened on it")
     old = os.environ.get("DISPLAY")
     os.environ["DISPLAY"] = f":{number}"
     yield
@@ -55,7 +85,6 @@ def display():
         del os.environ["DISPLAY"]
     else:
         os.environ["DISPLAY"] = old
-
 
 @pytest.fixture
 def fake(tmp_path):
