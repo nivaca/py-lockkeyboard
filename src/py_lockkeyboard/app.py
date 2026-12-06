@@ -16,7 +16,7 @@ import sys
 import threading
 from pathlib import Path
 
-from . import __version__, grabber
+from . import __version__, grabber, install
 from .countdown import Countdown, clock_text
 from .interface import Texts
 
@@ -25,6 +25,7 @@ DESCRIPTION = ("Lock the keyboard for a while, so that it can be cleaned. A wind
                "and has buttons to unlock at once or to add more time.")
 
 GRABBER = Path(grabber.__file__).resolve()
+INSTALLER = Path(install.__file__).resolve()
 # Margen del plazo de seguridad del ayudante sobre la cuenta de la ventana
 MARGIN = 10.0
 # Each tick of the window, in milliseconds
@@ -44,18 +45,44 @@ def seconds_arg(text: str) -> int:
     return n
 
 
-def helper_command(deadline: float, nodes: list[str] | None = None) -> list[str]:
-    """El comando que corre el ayudante: directo si los teclados se pueden
-    leer sin más (el usuario está en el grupo input), si no con pkexec."""
+def helper_command(deadline: float, nodes: list[str] | None = None,
+                   installed: str = install.HELPER) -> list[str]:
+    """El comando que corre el ayudante, de la mejor manera que haya:
+    directo si los teclados se pueden leer sin más (grupo input); por
+    pkexec, sin contraseña, si el ayudante está instalado; si no, por
+    pkexec con grabber.py, que pide la contraseña."""
     if nodes is None:
         try:
             nodes = [d.node for d in grabber.detect() if d.node]
         except OSError:
             nodes = []
-    command = [sys.executable, "-I", str(GRABBER), "--deadline", f"{deadline:.0f}"]
+    args = ["--deadline", f"{deadline:.0f}"]
     if nodes and all(os.access(n, os.R_OK) for n in nodes):
-        return command
-    return ["pkexec", *command]
+        return [sys.executable, "-I", str(GRABBER), *args]
+    if os.access(installed, os.X_OK):
+        return ["pkexec", installed, *args]
+    return ["pkexec", sys.executable, "-I", str(GRABBER), *args]
+
+
+def installed_current(installed: str = install.HELPER) -> bool | None:
+    """Si el ayudante instalado es el de esta versión (None: no está)."""
+    try:
+        with open(installed, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return None
+    return text == install.helper_text(GRABBER.read_text(encoding="utf-8"))
+
+
+def run_installer(*args: str) -> int:
+    """Corre install.py como root, por pkexec: la única vez que se pide la
+    contraseña."""
+    if not shutil.which("pkexec"):
+        print("py-lockkeyboard: pkexec was not found: install polkit.", file=sys.stderr)
+        return 1
+    done = subprocess.run(["pkexec", sys.executable, "-I", str(INSTALLER), *args],
+                          env=pkexec_env(), check=False)
+    return done.returncode
 
 
 def listed_shells(path: str = "/etc/shells") -> list[str]:
@@ -306,8 +333,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("-l", "--lap", type=seconds_arg,
                         help="seconds that the + button adds (default: the same as --seconds)")
     parser.add_argument("--list", action="store_true", help="list the keyboards that would be locked and the pointers left free, and exit")
+    parser.add_argument("--install-helper", action="store_true",
+                        help="install the helper as root, so that locking needs no password (asks for it once)")
+    parser.add_argument("--uninstall-helper", action="store_true",
+                        help="remove the installed helper and its polkit rule")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     args = parser.parse_args(argv)
+
+    if args.install_helper:
+        return run_installer("install", str(GRABBER))
+    if args.uninstall_helper:
+        return run_installer("uninstall")
+    # Un ayudante instalado de otra versión sigue sirviendo, pero conviene ponerlo al día
+    if installed_current() is False:
+        print("py-lockkeyboard: the installed helper is from another version; "
+              "run py-lockkeyboard --install-helper to update it.", file=sys.stderr)
 
     if args.list:
         devices = grabber.scan()

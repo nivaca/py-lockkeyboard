@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests"
 # Los archivos que más tardan, que arrancan primero (los demás siguen en orden alfabético), por su ruta en tests/
-SLOW = ("test_app.py", "test_grabber.py")
+SLOW = ("test_app.py", "test_grabber.py", "test_install.py")
 
 
 def files(names: list[str]) -> list[Path]:

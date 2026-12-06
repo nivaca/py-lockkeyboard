@@ -5,7 +5,7 @@ py-lockkeyboard is a small window that locks the keyboard for a while, so
 that it can be cleaned without typing anything by accident. Nicolas
 Vaughan made it in December 2026, for his own desk: a keyboard needs a
 cloth now and then, and turning the computer off for that is too much.
-Here I explain how it was made, in five stages.
+Here I explain how it was made, in six stages.
 
 py-lockkeyboard is free software, under the GNU General Public License,
 version 3 or later. It uses only Python's standard library, with Tkinter
@@ -121,10 +121,38 @@ read exit code 127 as a dismissed password dialog; it now keeps what
 `pkexec` writes on its error output and shows it, and says that no
 keyboard was found only when the helper did run and found none.
 
+6. One password, not one each time
+----------------------------------
+
+With `pkexec` working, the next thing was that it asked for the
+administrator password at every lock, which for a thirty-second cleaning
+is too much. Joining the `input` group would have removed the password,
+but it lets every program of the account read every key typed, at any
+time. A polkit rule is narrower. `--install-helper` asks for the password
+once and installs the helper as a file of root,
+`/usr/local/libexec/py-lockkeyboard-grab` (`grabber.py` with the system's
+`/usr/bin/python3 -I` as its first line), and a polkit action whose
+`org.freedesktop.policykit.exec.path` is that file, allowed with no
+password for the active local session and with the administrator's
+otherwise. An action for `/usr/bin/python3` itself would have let any
+script run as root, so the rule names the helper alone, and the user
+cannot change a file that root owns. The installing is done by
+`install.py`, which also runs through `pkexec` as a loose file, and writes
+each file whole (a temporary file and a rename). `--uninstall-helper`
+removes both.
+
+The window now picks the best way it has: direct access to the devices,
+then the installed helper, then `pkexec` with the password. If the
+installed helper differs from the `grabber.py` of the running version, it
+is still used (the protocol is the same), and the program says that it
+should be installed again. Since anything that runs under the account can
+now start the helper with no password, the helper keeps the keyboard two
+hours at most, whatever deadline it is given.
+
 Testing
 -------
 
-There are 33 tests, in four files, run in parallel by `tools/test.py`.
+There are 41 tests, in five files, run in parallel by `tools/test.py`.
 They check the reading of the device list (with a real sample of my
 machine, and a second one with a laptop keyboard, an I2C and a PS/2
 touchpad, a TrackPoint, a keyboard with its own touchpad, a gaming mouse
@@ -135,8 +163,12 @@ deadline, bad lines), that the helper runs as a loose file, the
 countdown and its laps, the translations, and the window itself, in a
 virtual display (Xvfb) with a fake helper: locking, a lap, unlocking, the
 time running out, a cancelled password and a failure of `pkexec` with
-its message, and the `SHELL` given to `pkexec`. The real grab, which needs
+its message, the `SHELL` given to `pkexec`, the cap of two hours, and the
+installing: the helper and the polkit rule written with their modes, the
+rule naming only the helper, the installed helper running with the
+system's Python, the removing, the choice among the three ways to lock,
+and the check of the installed version. The real grab, which needs
 the password and a real keyboard, is not part of the tests.
 
-The program has 6 Python files in `src/` (about 780 lines) and 4 test
-files (about 450 lines).
+The program has 7 Python files in `src/` (about 920 lines) and 5 test
+files (about 540 lines).

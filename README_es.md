@@ -29,15 +29,28 @@ receptor inalámbrico que lleva la rueda del ratón. Por eso un teclado con
 touchpad en el mismo dispositivo queda sin bloquear.
 `py-lockkeyboard --list` muestra qué se bloquearía y qué queda libre.
 
-Tomar un dispositivo de entrada pide acceso a `/dev/input`. Si la cuenta lo
-tiene (está en el grupo `input`), el programa bloquea enseguida; si no,
-pide la contraseña de administrador por `pkexec`. Solo el pequeño ayudante
-(`grabber.py`) corre con esos permisos, y no usa más que la biblioteca
-estándar.
+Tomar un dispositivo de entrada pide acceso a `/dev/input`, que solo tiene
+root. Solo el pequeño ayudante (`grabber.py`) corre con esos permisos, y no
+usa más que la biblioteca estándar. Para bloquear sin dar la contraseña
+cada vez, se instala el ayudante una sola vez:
+
+    uv run py-lockkeyboard --install-helper
+
+Esto pide la contraseña de administrador por última vez e instala dos
+archivos: el ayudante, de root, como `/usr/local/libexec/py-lockkeyboard-grab`,
+y una regla de polkit (`/usr/share/polkit-1/actions/io.github.nivaca.lockkeyboard.policy`)
+que deja a la sesión local activa correr ese archivo, y nada más, sin
+contraseña. `--uninstall-helper` quita los dos. Después de poner al día el
+programa hay que correr `--install-helper` otra vez (el programa lo avisa
+cuando el ayudante instalado es de otra versión). Sin el ayudante
+instalado, cada bloqueo pide la contraseña por `pkexec`. Las cuentas del
+grupo `input` bloquean directamente, sin lo uno ni lo otro.
 
 El teclado no puede quedarse bloqueado por error: el ayudante lo suelta
 apenas la ventana se cierra o muere, y también al vencerse su propio plazo
 (el tiempo del reloj más diez segundos), aunque la ventana se cuelgue.
+Como el ayudante instalado no pide contraseña, nunca tiene el teclado más
+de dos horas, se le pida lo que se le pida.
 
 Requisitos
 ----------
@@ -61,7 +74,9 @@ Opciones:
 - `-l`, `--lap N`: los segundos que suma el botón + (por omisión, los
   mismos de `--seconds`);
 - `--list`: muestra los teclados que se bloquearían y los punteros que
-  quedan libres, y sale.
+  quedan libres, y sale;
+- `--install-helper`, `--uninstall-helper`: instala o quita el ayudante
+  que bloquea sin contraseña.
 
 La interfaz está en inglés y en español, según el idioma del sistema.
 

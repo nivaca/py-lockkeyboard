@@ -4,7 +4,7 @@
 
 py-lockkeyboard es una ventana pequeña que bloquea el teclado un rato, para limpiarlo sin escribir nada por accidente. Lo hizo Nicolas Vaughan en diciembre de 2026, para su propio escritorio: un teclado necesita un trapo de vez en cuando, y apagar el computador para eso es demasiado.
 
-Los requisitos fueron pocos. Una ventana de Tkinter con una cuenta regresiva de 30 segundos (o lo que se elija), durante la cual el teclado no hace nada; un botón para cancelar con el ratón y otro para sumar una vuelta más de 30 segundos. Al terminar la cuenta, el teclado vuelve solo y la ventana se cierra. El ratón tiene que seguir andando en todo momento, porque es la única manera de cancelar.
+Los requisitos fueron pocos. Una ventana de Tkinter con una cuenta regresiva de 30 segundos (o lo que se elija), durante la cual el teclado no hace nada; un botón para cancelar con el ratón y otro para sumar una vuelta más de 30 segundos. Al terminar la cuenta, el teclado vuelve solo y la ventana se cierra. El ratón tiene que seguir andando en todo momento, porque es la única manera de cancelar. La interfaz está en inglés y en español, según el idioma del sistema.
 
 ## Diseño
 
@@ -12,21 +12,25 @@ Son dos procesos. La ventana (`app.py`) muestra el reloj y los botones; el ayuda
 
 Se hablan por una tubería, una línea por mensaje. El ayudante dice qué dispositivos tomó (`device RUTA NOMBRE`), luego `locked N`, y al final `released`; los fallos van como `error TEXTO`. La ventana le manda `deadline SEGUNDOS` cada vez que se suma una vuelta, y `release` al terminar. El fin de la tubería también lo hace soltar todo, y el ayudante tiene un plazo propio (el tiempo del reloj más diez segundos), de modo que ni una ventana colgada puede dejar el teclado bloqueado.
 
-Los demás módulos son pequeños: `countdown.py` lleva la cuenta regresiva, aparte de Tk, y `interface.py` traduce los textos de la ventana.
+Los demás módulos son pequeños: `countdown.py` lleva la cuenta regresiva, aparte de Tk; `interface.py` traduce los textos de la ventana, e `install.py` instala el ayudante en el sistema.
 
 ## Implementación
 
-Está escrito en Python 3.14, con la biblioteca estándar y Tkinter (ttk) para la ventana. Tiene seis archivos en `src/` (unas 780 líneas).
+Está escrito en Python 3.14, con la biblioteca estándar y Tkinter (ttk) para la ventana. Tiene siete archivos en `src/` (unas 920 líneas).
 
 ### El bloqueo
 
-Tk puede tomar el teclado para su ventana, pero solo en X11; en Wayland, donde corre el escritorio del autor (KDE), un programa no puede quitarle el teclado al compositor, y `xinput disable` tiene el mismo límite. Lo que funciona en los dos está un nivel más abajo, en el núcleo: la petición `EVIOCGRAB` sobre `/dev/input/eventN` le da a un solo archivo abierto todos los eventos del dispositivo. Cuando ese archivo se cierra, por la razón que sea, el dispositivo queda libre otra vez.
+Tk puede tomar el teclado para su ventana solo en X11; en Wayland (el escritorio del autor es KDE) un programa no puede quitarle el teclado al compositor. Lo que funciona en los dos está en el núcleo: la petición `EVIOCGRAB` sobre `/dev/input/eventN` le da a un solo archivo abierto todos los eventos del dispositivo. Cuando ese archivo se cierra, por la razón que sea, el dispositivo queda libre otra vez.
 
 Si la cuenta puede leer los dispositivos (está en el grupo `input`), la ventana corre el ayudante directamente; si no, por `pkexec`, que pide la contraseña de administrador. El ayudante corre como archivo suelto (`python3 -I grabber.py`), sin importar nada del paquete. `pkexec` se niega a correr si `$SHELL` no figura en `/etc/shells`, y en Fedora figura `/bin/fish` pero no `/usr/bin/fish`; como el ayudante no usa ningún shell, la ventana le pasa a `pkexec` uno de la lista (`/bin/sh`, si está). Si `pkexec` falla de todos modos, la ventana muestra lo que escribió en su salida de errores.
 
+### Una contraseña, no una cada vez
+
+`pkexec` pedía la contraseña de administrador en cada bloqueo. Entrar en el grupo `input` la quitaba, pero deja a cualquier programa de la cuenta leer todas las teclas. `--install-helper` pide la contraseña una sola vez e instala el ayudante como archivo de root (`/usr/local/libexec/py-lockkeyboard-grab`, con `/usr/bin/python3 -I` en su primera línea) y una acción de polkit cuya `exec.path` es ese archivo, permitida sin contraseña en la sesión local activa. La regla nombra solo al ayudante: una para `/usr/bin/python3` dejaría correr cualquier guion como root. `--uninstall-helper` lo quita. La ventana elige el mejor camino: acceso directo, el ayudante instalado o `pkexec` con contraseña. Como el ayudante instalado corre sin contraseña, nunca tiene el teclado más de dos horas.
+
 ### Qué es un teclado
 
-`/proc/bus/input/devices` describe cada dispositivo con sus tipos de evento y sus teclas, como mapas de bits. Tomar todo lo que tiene el manejador kbd era demasiado: entraban los botones de encendido, las teclas especiales del portátil y la interfaz «Consumer Control» del receptor Logitech, que lleva la rueda horizontal del ratón. Quedó otra regla: un teclado de verdad tiene repetición de teclas, las teclas Q, A, Z, Intro y Espacio, y ningún eje; del mismo aparato (el mismo `Phys` sin su última parte) se toman también las interfaces con teclas y sin ejes, como las multimedia. `--list` muestra la elección sin bloquear nada: lo que se bloquearía y los punteros que quedan libres.
+`/proc/bus/input/devices` describe cada dispositivo con sus tipos de evento y sus teclas, como mapas de bits. Tomar todo lo que tiene el manejador kbd era demasiado: entraban los botones de encendido y la interfaz «Consumer Control» del receptor Logitech, que lleva la rueda del ratón. Quedó otra regla: un teclado de verdad tiene repetición de teclas, las teclas Q, A, Z, Intro y Espacio, y ningún eje; del mismo aparato (el mismo `Phys` sin su última parte) se toman también las interfaces con teclas y sin ejes, como las multimedia. `--list` muestra la elección sin bloquear nada: lo que se bloquearía y los punteros que quedan libres.
 
 ### Ratones y touchpads, siempre libres
 
@@ -38,11 +42,11 @@ El Intro que confirma la contraseña puede seguir pulsado cuando empieza el bloq
 
 ### La ventana
 
-Un reloj grande (M:SS), una barra de progreso, una línea de estado, los nombres de lo bloqueado y dos botones: «+30 s» (la vuelta, que sigue a `--lap`) y «Desbloquear ya». Cerrar la ventana es lo mismo que desbloquear. La cuenta empieza cuando el ayudante dice `locked`, no al abrir la ventana, porque la contraseña puede tardar. La interfaz está en inglés y en español, según el idioma del sistema.
+Un reloj grande (M:SS), una barra de progreso, una línea de estado y dos botones: «+30 s» (la vuelta, que sigue a `--lap`) y «Desbloquear ya». Cerrar la ventana es lo mismo que desbloquear. La cuenta empieza cuando el ayudante dice `locked`, no al abrir la ventana, porque la contraseña puede tardar.
 
 ## Validación
 
-Hay 33 pruebas en cuatro archivos, que `tools/test.py` corre en paralelo, cada archivo en un proceso propio. Revisan la lectura de la lista de dispositivos (con una muestra real del equipo del autor y otra con teclado de portátil, touchpads I2C y PS/2, TrackPoint, teclado con touchpad propio, ratón de juego con interfaz de teclado, tableta de lápiz y aparatos Bluetooth), la elección de teclados y de sus interfaces extra, que ningún puntero se tome nunca, el protocolo del ayudante (soltar, fin de la entrada, plazo vencido y plazo nuevo, líneas malas), que el ayudante arranque como archivo suelto, la cuenta regresiva y sus vueltas, las traducciones y la ventana misma, en una pantalla virtual (Xvfb) con un ayudante falso: bloquear, sumar una vuelta, desbloquear, el fin del tiempo, una contraseña cancelada y un fallo de `pkexec` con su mensaje; también el `SHELL` que recibe `pkexec`. El bloqueo real, que pide la contraseña y un teclado de verdad, queda fuera de las pruebas.
+Hay 41 pruebas en cinco archivos, que `tools/test.py` corre en paralelo, cada archivo en un proceso propio. Revisan la lectura de la lista de dispositivos (con una muestra real del equipo del autor y otra con teclado de portátil, touchpads I2C y PS/2, TrackPoint, teclado con touchpad propio, ratón de juego con interfaz de teclado, tableta de lápiz y aparatos Bluetooth), la elección de teclados y de sus interfaces extra, que ningún puntero se tome nunca, el protocolo del ayudante (soltar, fin de la entrada, plazo vencido y plazo nuevo, líneas malas), que el ayudante arranque como archivo suelto, la cuenta regresiva y sus vueltas, las traducciones y la ventana misma, en una pantalla virtual (Xvfb) con un ayudante falso: bloquear, sumar una vuelta, desbloquear, el fin del tiempo, una contraseña cancelada y un fallo de `pkexec` con su mensaje; también el `SHELL` que recibe `pkexec`, el tope de dos horas y la instalación: los dos archivos con sus permisos, la regla que nombra solo al ayudante, el ayudante instalado corriendo con el Python del sistema, la desinstalación, la elección del camino y el aviso de versión. El bloqueo real, que pide la contraseña y un teclado de verdad, queda fuera de las pruebas.
 
 ## Plataforma
 

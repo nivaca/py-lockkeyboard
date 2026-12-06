@@ -30,15 +30,28 @@ touchpad built into the same device is therefore left unlocked.
 `py-lockkeyboard --list` shows what would be locked and what is left
 free.
 
-Taking an input device needs access to `/dev/input`. If your account has
-it (it is in the `input` group), the program locks at once; if not, it
-asks for the administrator password through `pkexec`. Only the small
-helper (`grabber.py`) runs with those rights, and it uses nothing but the
-standard library.
+Taking an input device needs access to `/dev/input`, which only root
+has. Only the small helper (`grabber.py`) runs with those rights, and it
+uses nothing but the standard library. To lock without a password every
+time, install the helper once:
+
+    uv run py-lockkeyboard --install-helper
+
+This asks for the administrator password one last time, and installs two
+files: the helper, owned by root, as `/usr/local/libexec/py-lockkeyboard-grab`,
+and a polkit rule (`/usr/share/polkit-1/actions/io.github.nivaca.lockkeyboard.policy`)
+that lets the active local session run that file, and nothing else, with
+no password. `--uninstall-helper` removes both. After an update of the
+program, run `--install-helper` again (the program says so when the
+installed helper is from another version). Without the installed helper,
+each lock asks for the password through `pkexec`. Accounts in the `input`
+group lock directly, with neither.
 
 The keyboard can never stay locked by mistake: the helper releases it as
 soon as the window closes or dies, and also after its own deadline
-(the time on the clock plus ten seconds), even if the window hangs.
+(the time on the clock plus ten seconds), even if the window hangs. Since
+the installed helper needs no password, it never holds the keyboard for
+more than two hours, whatever it is asked.
 
 Requirements
 ------------
@@ -62,7 +75,9 @@ Options:
 - `-l`, `--lap N`: seconds that the + button adds (default: the same as
   `--seconds`);
 - `--list`: list the keyboards that would be locked and the pointers left
-  free, and exit.
+  free, and exit;
+- `--install-helper`, `--uninstall-helper`: install or remove the helper
+  that locks without a password.
 
 The interface is in English and Spanish, after the language of the
 system.

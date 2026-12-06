@@ -44,6 +44,9 @@ POINTER_HANDLERS = ("mouse", "js")
 WORD_BITS = struct.calcsize("l") * 8
 
 PROC_DEVICES = "/proc/bus/input/devices"
+# Nunca más de dos horas bloqueado, pida lo que pida quien lo llame (el
+# ayudante instalado corre sin contraseña)
+MAX_DEADLINE = 7200.0
 
 
 def eviocgkey(length: int) -> int:
@@ -223,7 +226,7 @@ def serve(stdin: int, fds: list[int], deadline: float, clock=time.monotonic) -> 
     Los motivos son "release" (lo pidió el programa), "eof" (se cerró la
     entrada) y "deadline" (se venció el plazo de seguridad).
     """
-    end = clock() + deadline
+    end = clock() + min(MAX_DEADLINE, deadline)
     pending = b""
     while True:
         left = end - clock()
@@ -246,8 +249,8 @@ def serve(stdin: int, fds: list[int], deadline: float, clock=time.monotonic) -> 
                     return "release"
                 if len(words) == 2 and words[0] == "deadline":
                     try:
-                        # El plazo cuenta desde ahora
-                        end = clock() + max(0.0, float(words[1]))
+                        # El plazo cuenta desde ahora, con su tope
+                        end = clock() + min(MAX_DEADLINE, max(0.0, float(words[1])))
                     except ValueError:
                         say(f"error bad deadline {words[1]}")
                 elif words:

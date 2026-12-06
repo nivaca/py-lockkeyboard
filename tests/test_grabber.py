@@ -160,6 +160,15 @@ def test_serve_new_deadline():
     assert time.monotonic() - start < 3
 
 
+def test_deadline_has_a_cap(monkeypatch):
+    # Ni al arrancar ni con "deadline" se pasa del tope
+    monkeypatch.setattr(grabber, "MAX_DEADLINE", 0.2)
+    start = time.monotonic()
+    assert grabber.serve(pipe_with(b""), [], 1e9) == "deadline"
+    assert grabber.serve(pipe_with(b"deadline 1e9\n"), [], 0.1) == "deadline"
+    assert time.monotonic() - start < 3
+
+
 def test_serve_bad_lines(capsys):
     assert grabber.serve(pipe_with(b"hello\ndeadline x\nrelease\n"), [], 5) == "release"
     out = capsys.readouterr().out
