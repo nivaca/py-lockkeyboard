@@ -204,6 +204,13 @@ the entry. The window also got the icon (Tk 9 reads SVG) and the class
 `py-lockkeyboard`, which the entry names in `StartupWMClass`, so that the
 desktop puts the window with its entry.
 
+The first Copr build of 0.2.0 failed on Rawhide, and passed on Fedora 45:
+the window tests could not connect to the display `:0` that their Xvfb
+had just reported, most likely because two builds ran side by side and
+took the same number. The tests now start Xvfb on a random display, wait
+until Tk can open a window on it, try other numbers if not, and skip the
+window tests with a reason if none works.
+
 Testing
 -------
 
