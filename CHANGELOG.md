@@ -1,6 +1,13 @@
 Changes
 =======
 
+## Unreleased
+
+- The release script (`tools/release.py`) makes the tag with
+  nicolasvaughan@proton.me, the address of the signing key, as the
+  tagger's, so that GitHub shows the tag as verified; the commits keep
+  their own address.
+
 ## 0.2.1 (2026-12-06)
 
 - `--install-helper` writes the menu entry also when the RPM is

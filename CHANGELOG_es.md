@@ -1,6 +1,13 @@
 Cambios
 =======
 
+## Sin publicar
+
+- El guion de publicación (`tools/release.py`) pone la etiqueta con
+  nicolasvaughan@proton.me, la dirección de la clave de firma, como la de
+  quien etiqueta, para que GitHub la muestre como verificada; los commits
+  conservan la suya.
+
 ## 0.2.1 (2026-12-06)
 
 - `--install-helper` escribe la entrada del menú también cuando el RPM
