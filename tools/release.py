@@ -59,6 +59,11 @@ GITHUB = "nivaca/py-lockkeyboard"
 COPR = "nivaca/py-lockkeyboard"
 
 
+#  Quien firma la etiqueta lleva el correo de la clave, para que
+#  GitHub la muestre como verificada (no cambia el de los commits)
+TAGGER = ("-c", "user.email=nicolasvaughan@proton.me")
+
+
 def sh(*cmd: str, check: bool = True, capture: bool = False, env=None) -> subprocess.CompletedProcess:
     print("+", shlex.join(cmd), flush=True)
     return subprocess.run(cmd, cwd=ROOT, check=check, text=True, capture_output=capture, env=env)
@@ -201,7 +206,7 @@ class Release:
         if tagged and tagged != head:
             sys.exit(f"{self.tag} is already on another commit ({tagged[:10]})")
         if not tagged:
-            sh("git", "tag", "--sign", "--local-user", self.fingerprint,
+            sh("git", *TAGGER, "tag", "--sign", "--local-user", self.fingerprint,
                "-m", f"{NAME} {self.version}", self.tag)
         sh("git", "tag", "--verify", self.tag)
 
