@@ -7,7 +7,11 @@ Changes
   `packaging/`, and no longer exports it from the keyring of the machine
   that builds: a copy there may carry other identities, and so did the
   first key attached to 0.2.2 (it was replaced the same day). The build
-  stops if the key has any address other than nicolasvaughan@proton.me.
+  stops if the key's primary identity is not nivaca@fastmail.com, or if
+  it has any address other than that and nicolasvaughan@proton.me.
+- The signing key has nivaca@fastmail.com as its primary identity, with
+  nicolasvaughan@proton.me kept as a second one, and the tags are made
+  with the fastmail address as the tagger's.
 
 ## 0.2.2 (2026-12-09)
 

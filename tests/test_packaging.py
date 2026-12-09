@@ -54,8 +54,8 @@ def test_source_files_keep_non_ascii_names():
     assert "src/py_lockkeyboard/grabber.py" in files
 
 
-def test_published_key_shows_only_the_contact_address():
-    """The key attached to releases is packaging/'s, with nicolasvaughan@proton.me alone."""
+def test_published_key_shows_the_right_addresses():
+    """The key attached to releases is packaging/'s: nivaca@fastmail.com first, and no other address."""
     import subprocess
 
     import pytest
@@ -75,3 +75,7 @@ def test_published_key_shows_only_the_contact_address():
         build_rpm.check_identities("uid:u::1::x::::Someone <other@example.org>:\n")
     with pytest.raises(SystemExit):
         build_rpm.check_identities("pub:u:255:22:X:1:::u:::scESC:\n")
+    # Proton sola, o primero, ya no basta
+    with pytest.raises(SystemExit):
+        build_rpm.check_identities("uid:u::1::x::::N V <nicolasvaughan@proton.me>:\n"
+                                   "uid:u::1::x::::N V <nivaca@fastmail.com>:\n")

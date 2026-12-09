@@ -7,7 +7,11 @@ Cambios
   y ya no la exporta del llavero de la máquina que compila: la copia de
   ahí puede llevar otras identidades, y así fue con la primera clave
   adjunta a 0.2.2 (se reemplazó el mismo día). La compilación se detiene
-  si la clave tiene otra dirección que nicolasvaughan@proton.me.
+  si la identidad principal de la clave no es nivaca@fastmail.com, o si
+  tiene otra dirección que esa y nicolasvaughan@proton.me.
+- La clave de firma tiene nivaca@fastmail.com como identidad principal,
+  y conserva nicolasvaughan@proton.me como segunda; las etiquetas se
+  hacen con la dirección de fastmail como la de quien etiqueta.
 
 ## 0.2.2 (2026-12-09)
 

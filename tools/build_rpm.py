@@ -98,17 +98,21 @@ def signing_fingerprint(key: str) -> str:
     sys.exit(f"no secret key matching {key} in gpg: import the signing key on this machine")
 
 
-# La única dirección que puede mostrar la clave publicada
-CONTACT = "nicolasvaughan@proton.me"
+# Las direcciones que puede mostrar la clave publicada; la primera es la principal
+ADDRESSES = ("nivaca@fastmail.com", "nicolasvaughan@proton.me")
 
 
 def check_identities(colons: str) -> None:
-    """Stop unless every identity of the key (gpg --with-colons) has CONTACT."""
+    """Stop unless the key (gpg --with-colons) has the first of ADDRESSES as
+    its primary identity, and no address but those."""
     uids = [line.split(":")[9] for line in colons.splitlines() if line.startswith("uid:")]
-    # Ninguna identidad sin la dirección de contacto, y al menos una
-    wrong = [u for u in uids if f"<{CONTACT}>" not in u]
-    if not uids or wrong:
-        sys.exit(f"{PUBLIC_KEY.name}: every identity must be <{CONTACT}>, not {wrong or 'none'}")
+    # Ninguna identidad con otra dirección
+    wrong = [u for u in uids if not any(f"<{a}>" in u for a in ADDRESSES)]
+    if wrong:
+        sys.exit(f"{PUBLIC_KEY.name}: identities with another address: {wrong}")
+    # gpg lists the primary identity first
+    if not uids or f"<{ADDRESSES[0]}>" not in uids[0]:
+        sys.exit(f"{PUBLIC_KEY.name}: the primary identity must be <{ADDRESSES[0]}>, not {uids[:1] or 'none'}")
 
 
 def sign_rpms(rpms: list[Path], fingerprint: str, out: Path) -> Path:

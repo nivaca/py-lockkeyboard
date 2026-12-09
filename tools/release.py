@@ -61,7 +61,7 @@ COPR = "nivaca/py-lockkeyboard"
 
 #  Quien firma la etiqueta lleva el correo de la clave, para que
 #  GitHub la muestre como verificada (no cambia el de los commits)
-TAGGER = ("-c", "user.email=nicolasvaughan@proton.me")
+TAGGER = ("-c", "user.email=nivaca@fastmail.com")
 
 
 def sh(*cmd: str, check: bool = True, capture: bool = False, env=None) -> subprocess.CompletedProcess:
