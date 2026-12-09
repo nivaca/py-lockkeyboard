@@ -161,6 +161,100 @@ class Helper:
             pass
 
 
+def screen_scale(root) -> float:
+    """Cuántas veces mayor que una pantalla de 96 dpi es esta (2 en una de
+    192 dpi). Tk ya lo sabe por Xft.dpi o por el tamaño de la pantalla."""
+    try:
+        # tk scaling: píxeles por punto (1/72 de pulgada); winfo_fpixels
+        # pasa por los milímetros de la pantalla y redondea (191,7 por 192)
+        dpi = float(root.tk.call("tk", "scaling")) * 72
+    except Exception:
+        return 1.0
+    # Nunca menos que 1: en una pantalla corriente, los tamaños de siempre
+    return max(1.0, dpi / 96.0)
+
+
+def fontconfig_dpi(dpi: float, family: str = "sans") -> float | None:
+    """The dpi fontconfig gives a font when Tk offers DPI, or None if
+    fontconfig can't be asked.
+
+    A rule in fonts.conf may set the dpi for every font (to 96, say):
+    then Xft draws Tk's sizes, which are in points, at that dpi."""
+    import ctypes
+    import ctypes.util
+
+    name = ctypes.util.find_library("fontconfig")
+    if not name:
+        return None
+    try:
+        fc = ctypes.CDLL(name)
+        fc.FcNameParse.restype = ctypes.c_void_p
+        fc.FcNameParse.argtypes = [ctypes.c_char_p]
+        fc.FcConfigSubstitute.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
+        fc.FcPatternGetDouble.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int,
+                                          ctypes.POINTER(ctypes.c_double)]
+        fc.FcPatternDestroy.argtypes = [ctypes.c_void_p]
+    except (OSError, AttributeError):
+        return None
+    # El mismo patrón que arma Xft: familia, tamaño en puntos y la dpi de Tk
+    pattern = fc.FcNameParse(f"{family.replace(':', ' ')}:size=12:dpi={dpi:g}".encode())
+    if not pattern:
+        return None
+    try:
+        # FcMatchPattern = 0: las reglas que se aplican antes de buscar la fuente
+        if not fc.FcConfigSubstitute(None, pattern, 0):
+            return None
+        value = ctypes.c_double()
+        # FcResultMatch = 0
+        if fc.FcPatternGetDouble(pattern, b"dpi", 0, ctypes.byref(value)) != 0:
+            return None
+        return value.value if value.value > 0 else None
+    finally:
+        fc.FcPatternDestroy(pattern)
+
+
+def font_factor(root) -> float:
+    """Por cuánto multiplicar los tamaños de las fuentes para que salgan al
+    tamaño que Tk espera: 2 si fontconfig fija 96 dpi en una pantalla de 192."""
+    from tkinter import font
+
+    try:
+        dpi = float(root.tk.call("tk", "scaling")) * 72
+        family = str(font.nametofont("TkDefaultFont", root=root).actual("family"))
+    except Exception:
+        return 1.0
+    drawn = fontconfig_dpi(dpi, family)
+    if not drawn:
+        return 1.0
+    factor = dpi / drawn
+    # Diferencias de redondeo (Xvfb da la pantalla en milímetros enteros) no cuentan
+    return 1.0 if abs(factor - 1) < 0.05 else factor
+
+
+def fit_fonts(root, factor: float) -> None:
+    """Multiply the size of Tk's own fonts (TkDefaultFont and the rest) by FACTOR."""
+    from tkinter import font
+
+    if factor == 1.0:
+        return
+    for name in font.names(root):
+        if not name.startswith("Tk"):
+            continue
+        f = font.nametofont(name, root=root)
+        # Negativo = píxeles, positivo = puntos: los dos se multiplican igual
+        f.configure(size=round(int(f.cget("size")) * factor))
+
+
+def scalable_fonts(root) -> bool:
+    """Whether this Tk draws scalable fonts (Xft), and not only the old X
+    bitmap fonts, which stay tiny on a HiDPI screen."""
+    from tkinter import font
+
+    family = str(font.nametofont("TkDefaultFont").actual("family")).lower()
+    # Sin Xft, Tk cae en la fuente de mapa de bits "fixed"
+    return family not in ("fixed", "misc fixed") and bool(font.families(root))
+
+
 class LockWindow:
     """The window: countdown, progress bar, and the two buttons."""
 
@@ -183,35 +277,48 @@ class LockWindow:
         root.title(self.t("Lock keyboard"))
         root.protocol("WM_DELETE_WINDOW", self.unlock)
         root.attributes("-topmost", True)
-        root.minsize(460, 300)
+        # Los tamaños en píxeles están pensados para 96 dpi y se multiplican
+        # por la escala de la pantalla; las fuentes van en puntos, que Tk ya escala
+        self.scale = screen_scale(root)
+        px = self.px
+        # Y si fontconfig dibuja las fuentes a otra dpi, se corrigen aquí
+        self.font_factor = font_factor(root)
+        fit_fonts(root, self.font_factor)
+        root.minsize(px(460), px(300))
+        # La barra de progreso, también más gruesa en HiDPI
+        ttk.Style(root).configure("Lock.Horizontal.TProgressbar", thickness=px(14))
 
-        frame = ttk.Frame(root, padding=24)
+        frame = ttk.Frame(root, padding=px(24))
         frame.pack(fill="both", expand=True)
 
         # El reloj, bien grande para verlo de lejos
         big = font.nametofont("TkHeadingFont").copy()
-        big.configure(size=72, weight="bold")
+        big.configure(size=round(72 * self.font_factor), weight="bold")
         self.clock = ttk.Label(frame, text=clock_text(seconds), font=big, anchor="center")
         self.clock.pack(fill="x")
 
-        self.bar = ttk.Progressbar(frame, maximum=1.0, value=1.0)
-        self.bar.pack(fill="x", pady=(8, 12))
+        self.bar = ttk.Progressbar(frame, maximum=1.0, value=1.0, style="Lock.Horizontal.TProgressbar")
+        self.bar.pack(fill="x", pady=(px(8), px(12)))
 
         self.status = ttk.Label(frame, text=self.t("Locking the keyboard…"), anchor="center",
-                                justify="center", wraplength=420)
+                                justify="center", wraplength=px(420))
         self.status.pack(fill="x")
-        self.detail = ttk.Label(frame, text="", anchor="center", justify="center", wraplength=420,
+        self.detail = ttk.Label(frame, text="", anchor="center", justify="center", wraplength=px(420),
                                 foreground="gray40")
-        self.detail.pack(fill="x", pady=(4, 16))
+        self.detail.pack(fill="x", pady=(px(4), px(16)))
 
         buttons = ttk.Frame(frame)
         buttons.pack()
         self.lap_button = ttk.Button(buttons, text=self.t("+{n} s", n=lap), command=self.add_lap,
                                      state="disabled")
-        self.lap_button.pack(side="left", padx=6, ipadx=10, ipady=6)
+        self.lap_button.pack(side="left", padx=px(6), ipadx=px(10), ipady=px(6))
         self.unlock_button = ttk.Button(buttons, text=self.t("Unlock now"), command=self.unlock)
-        self.unlock_button.pack(side="left", padx=6, ipadx=10, ipady=6)
+        self.unlock_button.pack(side="left", padx=px(6), ipadx=px(10), ipady=px(6))
         self.tk = tk
+
+    def px(self, n: float) -> int:
+        """N pixels of a 96 dpi screen, in pixels of this one."""
+        return round(n * self.scale)
 
     # --- arranque y vigilancia del ayudante ---
 
@@ -421,6 +528,12 @@ def main(argv: list[str] | None = None) -> int:
     # junta con su entrada del menú y su ícono
     root = tk.Tk(className="py-lockkeyboard")
     set_icon(root)
+    # Un Tk sin Xft (el del Python que baja uv, por ejemplo) no tiene
+    # fuentes escalables: en HiDPI el texto sale diminuto
+    if not scalable_fonts(root):
+        print("py-lockkeyboard: this Tk has no scalable fonts (it was built without Xft), so the text "
+              "may look tiny on a HiDPI screen; run it with the system's Python (python3-tkinter).",
+              file=sys.stderr)
     window = LockWindow(root, args.seconds, args.lap or args.seconds)
     window.start()
     root.mainloop()

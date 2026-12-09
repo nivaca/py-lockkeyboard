@@ -64,7 +64,10 @@ Requirements
 ------------
 
 - Linux;
-- Python 3.14 or later, with Tkinter (`python3-tkinter` on Fedora);
+- Python 3.14 or later, with Tkinter (`python3-tkinter` on Fedora); from
+  the source, uv uses the system's Python, since the Tk of the Python
+  that uv downloads has no scalable fonts, and its text is tiny on a
+  HiDPI screen;
 - polkit's `pkexec`, unless your account is in the `input` group.
 
 Installing

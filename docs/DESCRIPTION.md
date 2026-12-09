@@ -228,10 +228,42 @@ fake `pkexec` and a temporary data folder: with the package's helper,
 with none, with a failed installing (no entry is written then), and the
 removing.
 
+10. Large screens
+-----------------
+
+On my laptop, whose screen has a scale of 2 (192 dpi), the window came
+out small, and its text even smaller. There were three causes, one on top
+of the other. The sizes in the code (the window's minimum, the margins,
+the width at which the text wraps, the padding of the buttons) were
+pixels, right for a screen of 96 dpi and half as big on mine; they are
+now multiplied by the screen's scale, which Tk knows (`tk scaling`, from
+`Xft.dpi` or the screen's size), and never by less than 1.
+
+The fonts should not have needed that, since Tk gives their sizes in
+points. But Tk 9 hands those points to Xft, and Xft turns them into
+pixels with the dpi of fontconfig, not Tk's; and my `fonts.conf` has a
+rule that sets the dpi of every font to 96, as many desktops do (GTK and
+Qt, which give fontconfig pixel sizes, never notice it). So Tk measured
+everything at 192 dpi and Xft drew the letters at 96. Tk accepts no
+fontconfig pattern with a size in pixels, so the window asks fontconfig
+itself, through `ctypes`, which dpi it gives a font when it is offered
+Tk's, and multiplies the size of Tk's fonts by the difference: by 2
+here, by 1 where there is no such rule.
+
+The third cause was the Python. uv had made the environment with the
+Python it downloads, whose Tk was built without Xft: it has only the old
+bitmap fonts of X, which do not scale at all. The project now tells uv
+to prefer the system's Python, and the program warns when its Tk has no
+scalable fonts. Five new tests start a second Xvfb, at 192 dpi: the
+window must be twice as big as on the first, fonts included, and the
+same with and without a `fonts.conf` that sets the dpi to 96, each case
+in a process of its own with a home of its own, since fontconfig also
+reads the `fonts.conf` of the account that runs the tests.
+
 Testing
 -------
 
-There are 59 tests, in eight files, run in parallel by `tools/test.py`.
+There are 64 tests, in eight files, run in parallel by `tools/test.py`.
 They check the reading of the device list (with a real sample of my
 machine, and a second one with a laptop keyboard, an I2C and a PS/2
 touchpad, a TrackPoint, a keyboard with its own touchpad, a gaming mouse
@@ -251,10 +283,12 @@ release (with a throwaway key, never mine) and that the spec, the
 launcher and the versions agree with the code, that the source tarball
 keeps names that are not ASCII, and the menu entry: where it goes, its
 `Exec` quoted, its validity (`desktop-file-validate`), its removing,
-and what `--install-helper` and `--uninstall-helper` do with it.
+and what `--install-helper` and `--uninstall-helper` do with it. The
+window is also drawn on a second display at 192 dpi, where it must be
+twice as big, with fontconfig's dpi fixed at 96 and without it.
 The real grab, which needs
 the password and a real keyboard, is not part of the tests.
 
-The program has 8 Python files in `src/` (about 1,090 lines) and 8 test
-files (about 840 lines); the tools for testing, building and releasing
+The program has 8 Python files in `src/` (about 1,200 lines) and 8 test
+files (about 990 lines); the tools for testing, building and releasing
 add three more.

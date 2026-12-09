@@ -1,8 +1,19 @@
 Changes
 =======
 
-## Unreleased
+## 0.2.2 (unreleased)
 
+- The window follows the screen's scale: on a HiDPI screen (192 dpi,
+  say) its size, margins, buttons and progress bar grow with it, instead
+  of keeping the pixels of an ordinary screen.
+- The text no longer comes out at half size when fontconfig sets the dpi
+  of every font (a `dpi` rule in `fonts.conf`, often 96): Tk gives Xft its
+  sizes in points, and Xft drew them at that dpi. The window asks
+  fontconfig which dpi it gives, and makes the fonts up for it.
+- Running from the source, uv now prefers the system's Python
+  (`python-preference = "system"`): the Python that uv downloads has a
+  Tk without Xft, whose bitmap fonts stay tiny on a HiDPI screen. The
+  program warns when it runs on such a Tk.
 - The release script (`tools/release.py`) makes the tag with
   nicolasvaughan@proton.me, the address of the signing key, as the
   tagger's, so that GitHub shows the tag as verified; the commits keep

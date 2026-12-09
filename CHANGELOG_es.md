@@ -1,8 +1,20 @@
 Cambios
 =======
 
-## Sin publicar
+## 0.2.2 (sin publicar)
 
+- La ventana sigue la escala de la pantalla: en una pantalla HiDPI (de
+  192 dpi, por ejemplo) su tamaño, márgenes, botones y barra de progreso
+  crecen con ella, en lugar de quedarse con los píxeles de una pantalla
+  corriente.
+- El texto ya no sale a la mitad de su tamaño cuando fontconfig fija la
+  dpi de todas las fuentes (una regla `dpi` en `fonts.conf`, a menudo de
+  96): Tk le da a Xft los tamaños en puntos, y Xft los dibujaba a esa dpi.
+  La ventana le pregunta a fontconfig qué dpi da, y corrige las fuentes.
+- Desde el código fuente, uv prefiere ahora el Python del sistema
+  (`python-preference = "system"`): el Python que baja uv trae un Tk sin
+  Xft, cuyas fuentes de mapa de bits quedan diminutas en HiDPI. El
+  programa avisa cuando corre con un Tk así.
 - El guion de publicación (`tools/release.py`) pone la etiqueta con
   nicolasvaughan@proton.me, la dirección de la clave de firma, como la de
   quien etiqueta, para que GitHub la muestre como verificada; los commits

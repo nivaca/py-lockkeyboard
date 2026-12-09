@@ -65,6 +65,9 @@ Requisitos
 
 - Linux;
 - Python 3.14 o posterior, con Tkinter (`python3-tkinter` en Fedora);
+  desde el código fuente, uv usa el Python del sistema, porque el Tk del
+  Python que baja uv no tiene fuentes escalables, y su texto sale
+  diminuto en una pantalla HiDPI;
 - `pkexec`, de polkit, salvo que la cuenta esté en el grupo `input`.
 
 Instalación

@@ -1,6 +1,6 @@
 [project]
 name = "py-lockkeyboard"
-version = "0.2.1"
+version = "0.2.2"
 description = "Lock the keyboard for a while, so that it can be cleaned"
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -40,3 +40,8 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["tests"]
 addopts = ["--import-mode=importlib"]
+
+[tool.uv]
+# El Python del sistema primero: el Tk del que baja uv no tiene Xft, y sin
+# fuentes escalables el texto de la ventana sale diminuto en HiDPI
+python-preference = "system"
