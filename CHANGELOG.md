@@ -1,7 +1,7 @@
 Changes
 =======
 
-## 0.2.2 (unreleased)
+## 0.2.2 (2026-12-09)
 
 - The window follows the screen's scale: on a HiDPI screen (192 dpi,
   say) its size, margins, buttons and progress bar grow with it, instead

@@ -1,7 +1,7 @@
 Cambios
 =======
 
-## 0.2.2 (sin publicar)
+## 0.2.2 (2026-12-09)
 
 - La ventana sigue la escala de la pantalla: en una pantalla HiDPI (de
   192 dpi, por ejemplo) su tamaño, márgenes, botones y barra de progreso
