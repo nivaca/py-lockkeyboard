@@ -1,6 +1,14 @@
 Changes
 =======
 
+## Unreleased
+
+- The release attaches the project's public key, the one in
+  `packaging/`, and no longer exports it from the keyring of the machine
+  that builds: a copy there may carry other identities, and so did the
+  first key attached to 0.2.2 (it was replaced the same day). The build
+  stops if the key has any address other than nicolasvaughan@proton.me.
+
 ## 0.2.2 (2026-12-09)
 
 - The window follows the screen's scale: on a HiDPI screen (192 dpi,

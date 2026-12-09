@@ -1,6 +1,14 @@
 Cambios
 =======
 
+## Sin publicar
+
+- La versión adjunta la clave pública del proyecto, la de `packaging/`,
+  y ya no la exporta del llavero de la máquina que compila: la copia de
+  ahí puede llevar otras identidades, y así fue con la primera clave
+  adjunta a 0.2.2 (se reemplazó el mismo día). La compilación se detiene
+  si la clave tiene otra dirección que nicolasvaughan@proton.me.
+
 ## 0.2.2 (2026-12-09)
 
 - La ventana sigue la escala de la pantalla: en una pantalla HiDPI (de

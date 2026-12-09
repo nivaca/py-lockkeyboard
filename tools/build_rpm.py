@@ -98,18 +98,36 @@ def signing_fingerprint(key: str) -> str:
     sys.exit(f"no secret key matching {key} in gpg: import the signing key on this machine")
 
 
+# La única dirección que puede mostrar la clave publicada
+CONTACT = "nicolasvaughan@proton.me"
+
+
+def check_identities(colons: str) -> None:
+    """Stop unless every identity of the key (gpg --with-colons) has CONTACT."""
+    uids = [line.split(":")[9] for line in colons.splitlines() if line.startswith("uid:")]
+    # Ninguna identidad sin la dirección de contacto, y al menos una
+    wrong = [u for u in uids if f"<{CONTACT}>" not in u]
+    if not uids or wrong:
+        sys.exit(f"{PUBLIC_KEY.name}: every identity must be <{CONTACT}>, not {wrong or 'none'}")
+
+
 def sign_rpms(rpms: list[Path], fingerprint: str, out: Path) -> Path:
     """Sign rpms, export the public key to out, and check every package with only it."""
     run(["rpmsign", "--define", f"_gpg_name {fingerprint}", "--addsign", *map(str, rpms)])
     public = out / PUBLIC_KEY.name
-    public.write_bytes(subprocess.run(["gpg", "--batch", "--armor", "--export", fingerprint],
-                                      capture_output=True, check=True).stdout)
-    # la clave que se publica es la del proyecto, la de packaging/
     if fingerprint == SIGNING_KEY and PUBLIC_KEY.exists():
+        # The project's key, the one in packaging/, is the one published: the
+        # copy in this machine's keyring may carry other identities
         shipped = subprocess.run(["gpg", "--batch", "--with-colons", "--show-keys",
                                   str(PUBLIC_KEY)], capture_output=True, text=True).stdout
         if f"fpr:::::::::{fingerprint}:" not in shipped:
             sys.exit(f"{PUBLIC_KEY.name} is not the key that signed ({fingerprint})")
+        check_identities(shipped)
+        shutil.copyfile(PUBLIC_KEY, public)
+    else:
+        # Otra clave (las pruebas, o un fork): se exporta del llavero
+        public.write_bytes(subprocess.run(["gpg", "--batch", "--armor", "--export", fingerprint],
+                                          capture_output=True, check=True).stdout)
     # como lo comprobará dnf: una base de RPM propia, con solo la clave exportada
     with tempfile.TemporaryDirectory(prefix="rpmkeys-") as db:
         check = ["--dbpath", db, "--define", "_keyring fs",

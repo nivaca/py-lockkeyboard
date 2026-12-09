@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 from py_lockkeyboard import __version__, install
@@ -51,3 +52,26 @@ def test_source_files_keep_non_ascii_names():
     files = build_rpm.source_files()
     assert "docs/DESCRIPCIÓN_es.md" in files
     assert "src/py_lockkeyboard/grabber.py" in files
+
+
+def test_published_key_shows_only_the_contact_address():
+    """The key attached to releases is packaging/'s, with nicolasvaughan@proton.me alone."""
+    import subprocess
+
+    import pytest
+
+    sys.path.insert(0, str(ROOT / "tools"))
+    import build_rpm
+
+    # Sin gpg no hay cómo leer la clave
+    shown = subprocess.run(["gpg", "--batch", "--with-colons", "--show-keys", str(build_rpm.PUBLIC_KEY)],
+                           capture_output=True, text=True)
+    if shown.returncode != 0:
+        pytest.skip("gpg cannot read the key")
+    assert f"fpr:::::::::{build_rpm.SIGNING_KEY}:" in shown.stdout
+    build_rpm.check_identities(shown.stdout)
+    # Y una identidad con otra dirección se rechaza
+    with pytest.raises(SystemExit):
+        build_rpm.check_identities("uid:u::1::x::::Someone <other@example.org>:\n")
+    with pytest.raises(SystemExit):
+        build_rpm.check_identities("pub:u:255:22:X:1:::u:::scESC:\n")
