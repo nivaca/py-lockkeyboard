@@ -3,15 +3,14 @@ Cambios
 
 ## Sin publicar
 
-- La versión adjunta la clave pública del proyecto, la de `packaging/`,
-  y ya no la exporta del llavero de la máquina que compila: la copia de
-  ahí puede llevar otras identidades, y así fue con la primera clave
-  adjunta a 0.2.2 (se reemplazó el mismo día). La compilación se detiene
-  si la identidad principal de la clave no es nivaca@fastmail.com, o si
-  tiene otra dirección que esa y nicolasvaughan@proton.me.
-- La clave de firma tiene nivaca@fastmail.com como identidad principal,
-  y conserva nicolasvaughan@proton.me como segunda; las etiquetas se
-  hacen con la dirección de fastmail como la de quien etiqueta.
+- La versión adjunta la clave pública del proyecto, la de `packaging/`, y ya
+  no la exporta del llavero de la máquina que compila: la copia de ahí puede
+  llevar otras identidades, y así fue con la primera clave adjunta a 0.2.2
+  (se reemplazó el mismo día). La compilación se detiene si la clave lleva
+  una dirección que no es mía.
+- El guion de publicación (`tools/release.py`) pone la etiqueta con la
+  dirección de la clave de firma como la de quien etiqueta, para que GitHub
+  la muestre como verificada.
 
 ## 0.2.2 (2026-12-09)
 
