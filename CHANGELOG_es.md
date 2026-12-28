@@ -4,14 +4,6 @@ Los cambios notables de py-lockkeyboard. Las versiones están en
 [GitHub](https://github.com/nivaca/py-lockkeyboard/releases) y, desde la
 0.2.3, en [Zenodo](https://doi.org/10.5281/zenodo.25704460).
 
-## Sin publicar
-
-- Cada versión se deposita también en Zenodo, con un DOI propio: el código
-  de la etiqueta como `.zip`, su firma, `SHA256SUMS` con su firma y la
-  clave pública. Lo hace `tools/release.py` al final, después de GitHub
-  (`--no-zenodo` lo deja fuera, `--zenodo-draft` deja un borrador), con
-  `tools/zenodo.py`. La 0.2.3 se depositó a mano, desde su etiqueta.
-
 ## 0.2.3 — 2026-12-27
 
 - La versión adjunta la clave pública del proyecto, la de `packaging/`, y ya
