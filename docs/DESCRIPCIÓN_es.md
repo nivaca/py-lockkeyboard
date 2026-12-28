@@ -1,4 +1,4 @@
-# py-lockkeyboard 0.2.2: descripción
+# py-lockkeyboard 0.2.3: descripción
 
 ## Análisis
 

@@ -1,7 +1,9 @@
-Changes
-=======
+# Changelog
 
-## Unreleased
+All notable changes to py-lockkeyboard. The releases are on GitHub:
+https://github.com/nivaca/py-lockkeyboard/releases
+
+## 0.2.3 — 2026-12-27
 
 - The release attaches the project's public key, the one in `packaging/`,
   and no longer exports it from the keyring of the machine that builds: a
@@ -18,7 +20,7 @@ Changes
   the test process ends, and the kernel stops it then
   (`PR_SET_PDEATHSIG`).
 
-## 0.2.2 (2026-12-09)
+## 0.2.2 — 2026-12-09
 
 - The window follows the screen's scale: on a HiDPI screen (192 dpi,
   say) its size, margins, buttons and progress bar grow with it, instead
@@ -36,7 +38,7 @@ Changes
   tagger's, so that GitHub shows the tag as verified; the commits keep
   their own address.
 
-## 0.2.1 (2026-12-06)
+## 0.2.1 — 2026-12-06
 
 - `--install-helper` writes the menu entry also when the RPM is
   installed. Before, it found the package's helper and stopped, with no
@@ -44,7 +46,7 @@ Changes
   the package entry's place and starts the copy you installed it from;
   `--uninstall-helper` removes it, and the package's comes back.
 
-## 0.2.0 (2026-12-06)
+## 0.2.0 — 2026-12-06
 
 - `--install-helper` also creates a menu entry, "Lock keyboard", for your
   account (`~/.local/share/applications`), with its icon, that starts the
@@ -56,9 +58,10 @@ Changes
 - The window has the program's icon, and the class `py-lockkeyboard`, so
   that the desktop matches it with its menu entry.
 
-## 0.1.0 (2026-12-06)
+## 0.1.0 — 2026-12-06
 
-The first version.
+First version: a window that locks the keyboard for a while, for cleaning
+it, and leaves every mouse and touchpad free.
 
 - A window counts down while the keyboard is locked: 30 seconds, or
   `--seconds N`. **+30 s** adds another lap (`--lap N`), and **Unlock

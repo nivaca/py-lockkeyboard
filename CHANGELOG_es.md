@@ -1,7 +1,9 @@
-Cambios
-=======
+# Registro de cambios
 
-## Sin publicar
+Los cambios notables de py-lockkeyboard. Las versiones están en GitHub:
+https://github.com/nivaca/py-lockkeyboard/releases
+
+## 0.2.3 — 2026-12-27
 
 - La versión adjunta la clave pública del proyecto, la de `packaging/`, y ya
   no la exporta del llavero de la máquina que compila: la copia de ahí puede
@@ -19,7 +21,7 @@ Cambios
   publicación. Ahora Xvfb vive hasta que termina el proceso de las
   pruebas, y el núcleo lo para entonces (`PR_SET_PDEATHSIG`).
 
-## 0.2.2 (2026-12-09)
+## 0.2.2 — 2026-12-09
 
 - La ventana sigue la escala de la pantalla: en una pantalla HiDPI (de
   192 dpi, por ejemplo) su tamaño, márgenes, botones y barra de progreso
@@ -38,7 +40,7 @@ Cambios
   quien etiqueta, para que GitHub la muestre como verificada; los commits
   conservan la suya.
 
-## 0.2.1 (2026-12-06)
+## 0.2.1 — 2026-12-06
 
 - `--install-helper` escribe la entrada del menú también cuando el RPM
   está instalado. Antes encontraba el ayudante del paquete y se detenía,
@@ -46,7 +48,7 @@ Cambios
   así que ocupa su lugar y arranca la copia desde la que se instaló;
   `--uninstall-helper` la quita, y vuelve la del paquete.
 
-## 0.2.0 (2026-12-06)
+## 0.2.0 — 2026-12-06
 
 - `--install-helper` crea además una entrada en el menú, “Bloquear el
   teclado”, para la cuenta (`~/.local/share/applications`), con su ícono,
@@ -58,9 +60,10 @@ Cambios
 - La ventana tiene el ícono del programa y la clase `py-lockkeyboard`, para
   que el escritorio la junte con su entrada del menú.
 
-## 0.1.0 (2026-12-06)
+## 0.1.0 — 2026-12-06
 
-La primera versión.
+Primera versión: una ventana que bloquea el teclado por un rato, para
+limpiarlo, y deja libres todos los ratones y touchpads.
 
 - Una ventana lleva la cuenta regresiva mientras el teclado está
   bloqueado: 30 segundos, o `--seconds N`. **+30 s** suma otra vuelta
