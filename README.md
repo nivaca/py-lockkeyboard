@@ -92,6 +92,10 @@ that signed them all, `RPM-GPG-KEY-py-lockkeyboard` (fingerprint
 and, for the RPM, `sudo rpm --import RPM-GPG-KEY-py-lockkeyboard` and then
 `rpm -K py-lockkeyboard-*.rpm`.
 
+Every release since 0.2.3 is also kept on Zenodo, with the source and its
+signatures: [10.5281/zenodo.25704460](https://doi.org/10.5281/zenodo.25704460) (this DOI always leads to the
+newest version).
+
 Running it
 ----------
 
@@ -121,7 +125,8 @@ Tests
 
 `tools/release.py` makes the signed packages of a release, and with
 `--publish` sends the RPM to Copr first, then tags and publishes on
-GitHub.
+GitHub, and last deposits the release on Zenodo (`--no-zenodo` leaves it
+out).
 
 Licence
 -------

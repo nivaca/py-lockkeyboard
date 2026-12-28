@@ -93,6 +93,10 @@ código fuente y una rueda, cada uno con su firma (`.asc`), el archivo
 y, para el RPM, `sudo rpm --import RPM-GPG-KEY-py-lockkeyboard` y luego
 `rpm -K py-lockkeyboard-*.rpm`.
 
+Desde la 0.2.3, cada versión se guarda también en Zenodo, con el código
+fuente y sus firmas: [10.5281/zenodo.25704460](https://doi.org/10.5281/zenodo.25704460) (este DOI lleva
+siempre a la versión más reciente).
+
 Cómo correrlo
 -------------
 
@@ -120,8 +124,9 @@ Pruebas
     uv run python tools/test.py
 
 `tools/release.py` hace los paquetes firmados de una versión y, con
-`--publish`, manda primero el RPM a Copr y luego pone la etiqueta y publica
-en GitHub.
+`--publish`, manda primero el RPM a Copr, luego pone la etiqueta y publica
+en GitHub, y por último deposita la versión en Zenodo (`--no-zenodo` lo
+deja fuera).
 
 Licencia
 --------
