@@ -275,10 +275,26 @@ starts with `PR_SET_PDEATHSIG`, so that the kernel stops it when the test
 process ends, after Tk has closed its connection, and the fixtures no
 longer stop it themselves.
 
+12. Zenodo
+----------
+
+py-lockkeyboard was public from the start, but its releases were only on
+GitHub, and all my other public projects also keep each version on
+Zenodo, with a DOI. So `tools/zenodo.py` and its tests came from py-abbr
+as they are, and `.zenodo.json` holds the metadata. The release script
+checks for the token before it builds anything, collects the deposit
+after the tag and before the push (the source of the tag as a `.zip`,
+its signature, `SHA256SUMS` with its own and the public key, all checked
+with that key), and uploads it last, after GitHub. 0.2.3 was already
+released, so I deposited it by hand from its tag. Zenodo answered twice
+with a 504 in the middle of the upload; the draft kept the files that had
+arrived, and `upload --resume` finished it. The concept DOI is
+[10.5281/zenodo.25704460](https://doi.org/10.5281/zenodo.25704460).
+
 Testing
 -------
 
-There are 65 tests, in eight files, run in parallel by `tools/test.py`.
+There are 93 tests, in nine files, run in parallel by `tools/test.py`.
 They check the reading of the device list (with a real sample of my
 machine, and a second one with a laptop keyboard, an I2C and a PS/2
 touchpad, a TrackPoint, a keyboard with its own touchpad, a gaming mouse
@@ -300,10 +316,11 @@ keeps names that are not ASCII, and the menu entry: where it goes, its
 `Exec` quoted, its validity (`desktop-file-validate`), its removing,
 and what `--install-helper` and `--uninstall-helper` do with it. The
 window is also drawn on a second display at 192 dpi, where it must be
-twice as big, with fontconfig's dpi fixed at 96 and without it.
+twice as big, with fontconfig's dpi fixed at 96 and without it. The
+tests of `tools/zenodo.py` run its deposit against a fake Zenodo.
 The real grab, which needs
 the password and a real keyboard, is not part of the tests.
 
-The program has 8 Python files in `src/` (about 1,200 lines) and 8 test
-files (about 990 lines); the tools for testing, building and releasing
-add three more.
+The program has 8 Python files in `src/` (about 1,200 lines) and 9 test
+files (about 1,650 lines); the tools for testing, building, releasing and
+depositing add five more.
