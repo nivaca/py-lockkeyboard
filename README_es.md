@@ -42,7 +42,7 @@ Esto pide la contraseña de administrador por última vez e instala dos
 archivos: el ayudante, de root, como `/usr/local/libexec/py-lockkeyboard-grab`,
 y una regla de polkit (`/usr/share/polkit-1/actions/io.github.nivaca.lockkeyboard.policy`)
 que deja a la sesión local activa correr ese archivo, y nada más, sin
-contraseña. Añade además una entrada en el menú, «Bloquear el teclado»,
+contraseña. Añade además una entrada en el menú, “Bloquear el teclado”,
 para la cuenta (`~/.local/share/applications/io.github.nivaca.lockkeyboard.desktop`,
 con su ícono), que arranca el programa desde esta carpeta del código
 fuente; si el ayudante ya está al día, o está el del RPM, solo se añade
@@ -78,7 +78,7 @@ En Fedora, desde Copr:
     sudo dnf copr enable nivaca/py-lockkeyboard
     sudo dnf install py-lockkeyboard
 
-Aparece en el menú como «Bloquear el teclado» y se corre como
+Aparece en el menú como “Bloquear el teclado” y se corre como
 `py-lockkeyboard`. Cada versión en GitHub
 (https://github.com/nivaca/py-lockkeyboard/releases) trae además el RPM, el
 código fuente y una rueda, cada uno con su firma (`.asc`), el archivo

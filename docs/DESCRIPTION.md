@@ -260,10 +260,25 @@ same with and without a `fonts.conf` that sets the dpi to 96, each case
 in a process of its own with a home of its own, since fontconfig also
 reads the `fonts.conf` of the account that runs the tests.
 
+11. Tests that failed after passing
+-----------------------------------
+
+Some weeks after 0.2.2, the release stopped at its first step: every test
+of `test_app.py` passed, and then the process ended with "XIO: fatal IO
+error" and a failure. A few lines outside the tests showed why. Tk keeps
+its connection to the display open until the process ends, even when
+every window has been destroyed, and the fixtures stopped their Xvfb at
+the end of the module, before that; when the process exited, Xlib found
+the server gone and aborted. It had always been so, but only after an
+update of the system did the abort turn into a failed exit. Xvfb now
+starts with `PR_SET_PDEATHSIG`, so that the kernel stops it when the test
+process ends, after Tk has closed its connection, and the fixtures no
+longer stop it themselves.
+
 Testing
 -------
 
-There are 64 tests, in eight files, run in parallel by `tools/test.py`.
+There are 65 tests, in eight files, run in parallel by `tools/test.py`.
 They check the reading of the device list (with a real sample of my
 machine, and a second one with a laptop keyboard, an I2C and a PS/2
 touchpad, a TrackPoint, a keyboard with its own touchpad, a gaming mouse

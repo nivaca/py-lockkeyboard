@@ -11,6 +11,13 @@ Cambios
 - El guion de publicación (`tools/release.py`) pone la etiqueta con la
   dirección de la clave de firma como la de quien etiqueta, para que GitHub
   la muestre como verificada.
+- Las pruebas de la ventana ya no fallan después de pasar. Tk conserva su
+  conexión a la pantalla hasta que el proceso termina, aunque se hayan
+  destruido todas las ventanas, y las pruebas paraban su Xvfb antes: al
+  salir, Xlib abortaba el proceso (“XIO: fatal IO error”) y
+  `tools/test.py` contaba `test_app.py` como fallido, lo que detenía la
+  publicación. Ahora Xvfb vive hasta que termina el proceso de las
+  pruebas, y el núcleo lo para entonces (`PR_SET_PDEATHSIG`).
 
 ## 0.2.2 (2026-12-09)
 
@@ -41,8 +48,8 @@ Cambios
 
 ## 0.2.0 (2026-12-06)
 
-- `--install-helper` crea además una entrada en el menú, «Bloquear el
-  teclado», para la cuenta (`~/.local/share/applications`), con su ícono,
+- `--install-helper` crea además una entrada en el menú, “Bloquear el
+  teclado”, para la cuenta (`~/.local/share/applications`), con su ícono,
   que arranca el programa desde la carpeta del código fuente de la que se
   instaló. `--uninstall-helper` también la quita. Tiene el mismo nombre que
   la del RPM, así que el menú nunca muestra dos.

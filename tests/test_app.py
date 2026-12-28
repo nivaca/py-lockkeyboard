@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import os
 from pathlib import Path
 import random
 import shutil
+import signal
 import subprocess
 import sys
 import textwrap
@@ -48,11 +50,25 @@ def display_works(number: int) -> bool:
     return done.returncode == 0
 
 
+def die_with_parent() -> None:
+    """In the child, before Xvfb starts: the kernel stops it (SIGTERM) when
+    the test process ends."""
+    # PR_SET_PDEATHSIG = 1
+    ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGTERM)
+
+
 def start_xvfb(number: int, dpi: int = 96) -> subprocess.Popen | None:
-    """Xvfb en :NUMBER, una vez que acepta ventanas; None si no llega a hacerlo."""
+    """Xvfb en :NUMBER, una vez que acepta ventanas; None si no llega a hacerlo.
+
+    Tk no cierra su conexión a la pantalla hasta que el proceso termina,
+    aunque se destruyan las ventanas; si Xvfb se para antes, Xlib aborta
+    el proceso al salir ("XIO: fatal IO error") y las pruebas cuentan como
+    fallidas. Por eso Xvfb vive hasta el final del proceso, y el núcleo lo
+    para entonces."""
     # Con -dpi, la pantalla dice ese tamaño en milímetros: Tk y Xft lo leen de ahí
     xvfb = subprocess.Popen(["Xvfb", f":{number}", "-screen", "0", "1600x1200x24", "-dpi", str(dpi),
-                             "-nolisten", "tcp"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                             "-nolisten", "tcp"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            preexec_fn=die_with_parent)
     end = time.monotonic() + 5
     while time.monotonic() < end and xvfb.poll() is None:
         if display_works(number):
@@ -77,10 +93,9 @@ def xvfb_display(dpi: int):
 @pytest.fixture(scope="module")
 def hidpi_display():
     """A second display, at 192 dpi, as a HiDPI laptop screen: its number."""
-    xvfb, number = xvfb_display(192)
+    # Xvfb stays until the process ends (see start_xvfb)
+    _, number = xvfb_display(192)
     yield number
-    xvfb.terminate()
-    xvfb.wait()
 
 
 @pytest.fixture(scope="module")
@@ -90,12 +105,11 @@ def display():
     Copr's builder may run two builds side by side, and two Xvfb that take
     the same display number collide (Rawhide could not connect to :0, once):
     so a random number, checked with a real window, and other tries."""
-    xvfb, number = xvfb_display(96)
+    # Sin parar Xvfb aquí: lo para el núcleo cuando el proceso termina
+    _, number = xvfb_display(96)
     old = os.environ.get("DISPLAY")
     os.environ["DISPLAY"] = f":{number}"
     yield number
-    xvfb.terminate()
-    xvfb.wait()
     if old is None:
         del os.environ["DISPLAY"]
     else:

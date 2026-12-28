@@ -10,6 +10,13 @@ Changes
   carries an address that is not mine.
 - The release script (`tools/release.py`) makes the tag with the address of
   the signing key as the tagger's, so that GitHub shows the tag as verified.
+- The window tests no longer fail after passing. Tk keeps its connection
+  to the display until the process ends, even with every window
+  destroyed, and the tests stopped their Xvfb before that: on exit Xlib
+  aborted the process ("XIO: fatal IO error"), and `tools/test.py` counted
+  `test_app.py` as failed, which stopped the release. Xvfb now lives until
+  the test process ends, and the kernel stops it then
+  (`PR_SET_PDEATHSIG`).
 
 ## 0.2.2 (2026-12-09)
 
