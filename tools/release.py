@@ -4,7 +4,8 @@
 """Hace los paquetes de una versión de py-lockkeyboard, firmados, y si se pide los publica.
 
     python3 tools/release.py [--working-tree] [--publish] [--notes-file FILE]
-                             [--no-tests] [--no-copr] [--dry-run] [--yes]
+                             [--no-tests] [--no-copr] [--no-zenodo] [--zenodo-draft]
+                             [--dry-run] [--yes]
 
 Sin --publish solo construye y firma, en este orden:
 
@@ -27,10 +28,19 @@ Con --publish, después (nunca con --working-tree):
    si su compilación falla, nada llega a GitHub;
 7. pone en HEAD la etiqueta vVERSIÓN firmada (git tag --sign) y la comprueba (git tag
    --verify); si la etiqueta ya está en otro commit, se detiene;
-8. sube main y la etiqueta a origin (GitHub);
-9. hace la versión en GitHub (gh), o reemplaza sus archivos si ya existe; las notas son
-   la sección de la versión en CHANGELOG.md, o --notes-file;
-10. borra build/release/: GitHub ya tiene esos archivos.
+8. reúne el depósito para Zenodo en build/zenodo/ (tools/zenodo.py collect: el código de
+   la etiqueta como .zip, su firma, SHA256SUMS firmado y la clave pública, comprobados);
+   antes de subir nada, para que un fallo ahí no deje media versión; salvo con
+   --no-zenodo;
+9. sube main y la etiqueta a origin (GitHub);
+10. hace la versión en GitHub (gh), o reemplaza sus archivos si ya existe; las notas son
+    la sección de la versión en CHANGELOG.md, o --notes-file;
+11. sube a Zenodo el depósito y lo publica con un DOI nuevo (con --zenodo-draft queda
+    como borrador);
+12. borra build/release/ y build/zenodo/: GitHub y Zenodo ya tienen esos archivos.
+
+Siempre en este orden: Copr, GitHub, Zenodo. El token de Zenodo (de $ZENODO_TOKEN o del
+llavero) se revisa al empezar, antes de construir.
 
 Antes de hacer nada muestra los pasos y pregunta; --yes no pregunta y --dry-run solo
 los muestra.
@@ -103,6 +113,12 @@ class Release:
             sys.exit("gh is missing: sudo dnf install gh")
         if self.args.publish and not self.args.no_copr and not shutil.which("copr-cli"):
             sys.exit("copr-cli is missing: sudo dnf install copr-cli (or use --no-copr)")
+        # El token de Zenodo, antes de construir: sin él la versión quedaría a medias
+        if self.args.publish and not self.args.no_zenodo and not self.args.dry_run and \
+                subprocess.run([sys.executable, str(ROOT / "tools" / "zenodo.py"), "check-token"],
+                               capture_output=True).returncode != 0:
+            sys.exit("the upload to Zenodo needs a token (see tools/zenodo.py check-token); "
+                     "--no-zenodo leaves it out")
         # La clave, antes de cualquier otra cosa: sin ella no hay versión
         self.fingerprint = build_rpm.signing_fingerprint(build_rpm.SIGNING_KEY)
         if self.args.working_tree:
@@ -179,18 +195,31 @@ class Release:
                 + [RELEASE / build_rpm.PUBLIC_KEY.name])
 
     def publish(self) -> None:
-        # siempre en este orden: Copr, la etiqueta y la subida, GitHub
+        # siempre en este orden: Copr, la etiqueta y la subida, GitHub, Zenodo
         if not self.args.no_copr:
             # copr-cli espera hasta que termina; un fallo lo detiene todo
             self.step(f"Copr: build the source RPM for every Fedora of {COPR}",
                       lambda: sh(sys.executable, "tools/build_rpm.py", "--copr", COPR))
         self.step(f"Tag HEAD as {self.tag}, signed, and verify the tag", self.make_tag)
+        zenodo = [sys.executable, "tools/zenodo.py"]
+        if not self.args.no_zenodo:
+            # The deposit is made and checked before anything is pushed
+            self.step("Zenodo: collect the deposit in build/zenodo/, signed and checked",
+                      lambda: sh(*zenodo, "collect", "--tag", self.tag))
         self.step(f"Push main and {self.tag} to origin (GitHub)",
                   lambda: (sh("git", "push", "origin", "main"),
                            sh("git", "push", "origin", self.tag)))
         self.step("GitHub: make the release, or replace its files", self.github)
-        self.step(f"Delete {RELEASE.relative_to(ROOT)}/ (GitHub has its files)",
-                  lambda: shutil.rmtree(RELEASE))
+        if not self.args.no_zenodo:
+            # Publicar no se deshace: el DOI queda; con --zenodo-draft, solo un borrador
+            self.step("Zenodo: upload the deposit" + (" as a draft" if self.args.zenodo_draft
+                                                       else " and publish it"),
+                      lambda: sh(*zenodo, "upload",
+                                 *([] if self.args.zenodo_draft else ["--publish"])))
+        self.step(f"Delete {RELEASE.relative_to(ROOT)}/ and build/zenodo/ (GitHub and Zenodo "
+                  "have their files)",
+                  lambda: (shutil.rmtree(RELEASE, ignore_errors=True),
+                           shutil.rmtree(ROOT / "build" / "zenodo", ignore_errors=True)))
 
     def notes(self) -> Path:
         path = RELEASE / "NOTES.md"
@@ -250,12 +279,18 @@ def main(argv=None) -> int:
     ap.add_argument("--working-tree", action="store_true",
                     help="build from the files as they are, also uncommitted (to try them)")
     ap.add_argument("--publish", action="store_true",
-                    help="also send it to Copr, tag, push and make the release on GitHub")
+                    help="also send it to Copr, tag, push, make the release on GitHub and "
+                         "deposit it on Zenodo")
     ap.add_argument("--notes-file", metavar="FILE",
                     help="release notes (default: the version's section of CHANGELOG.md)")
     ap.add_argument("--no-tests", action="store_true", help="don't run the tests")
     ap.add_argument("--no-copr", action="store_true",
                     help="with --publish: don't send the build to Copr")
+    ap.add_argument("--no-zenodo", action="store_true",
+                    help="with --publish: don't deposit the release on Zenodo")
+    ap.add_argument("--zenodo-draft", action="store_true",
+                    help="with --publish: leave the Zenodo deposit as a draft, to publish "
+                         "later with tools/zenodo.py publish")
     ap.add_argument("-n", "--dry-run", action="store_true", help="only show the steps")
     ap.add_argument("-y", "--yes", action="store_true", help="don't ask before starting")
     return Release(ap.parse_args(argv)).run()
