@@ -4,6 +4,13 @@ Los cambios notables de py-lockkeyboard. Las versiones están en
 [GitHub](https://github.com/nivaca/py-lockkeyboard/releases) y, desde la
 0.2.3, en [Zenodo](https://doi.org/10.5281/zenodo.25704460).
 
+## Sin publicar
+
+- `pyproject.toml` acepta también uv_build 0.14 (`<0.15`, antes `<0.14`):
+  Fedora Rawhide tiene uv-build 0.14.0, y un RPM construido allí no tenía
+  con qué construirse; 0.14.0 hace la misma rueda y el mismo paquete
+  fuente que 0.13.
+
 ## 0.2.3 — 2026-12-27
 
 - La versión adjunta la clave pública del proyecto, la de `packaging/`, y ya
