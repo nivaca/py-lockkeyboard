@@ -6,6 +6,10 @@ All notable changes to py-lockkeyboard. The releases are on
 
 ## Unreleased
 
+## 0.2.4 — 2027-01-01
+
+- The documentation was revised, in English and in Spanish: plainer wording,
+  and no contractions, also in the help of the release tool.
 - `pyproject.toml` takes uv_build 0.14 too (`<0.15`, was `<0.14`): Fedora
   Rawhide has uv-build 0.14.0, and an RPM build there found nothing to
   build with; 0.14.0 makes the same wheel and source package as 0.13.

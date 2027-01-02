@@ -2,10 +2,10 @@ How py-lockkeyboard was made
 ============================
 
 py-lockkeyboard is a small window that locks the keyboard for a while, so
-that it can be cleaned without typing anything by accident. Nicolas
-Vaughan made it in December 2026, for his own desk: a keyboard needs a
-cloth now and then, and turning the computer off for that is too much.
-Here I explain how it was made, in nine stages.
+that it can be cleaned without typing anything by accident. Nicolas Vaughan
+made it in December 2026, for his own desk: a keyboard needs a cloth now and
+then, and turning the computer off for that is too much. Here I explain how
+it was made, in twelve stages.
 
 py-lockkeyboard is free software, under the GNU General Public License,
 version 3 or later. It uses only Python's standard library, with Tkinter
@@ -125,21 +125,20 @@ keyboard was found only when the helper did run and found none.
 ----------------------------------
 
 With `pkexec` working, the next thing was that it asked for the
-administrator password at every lock, which for a thirty-second cleaning
-is too much. Joining the `input` group would have removed the password,
-but it lets every program of the account read every key typed, at any
-time. A polkit rule is narrower. `--install-helper` asks for the password
-once and installs the helper as a file of root,
+administrator password at every lock, which for a thirty-second cleaning is
+too much. Joining the `input` group would have removed the password, but it
+lets every program of the account read every key typed, at any time. A
+polkit rule is narrower. `--install-helper` asks for the password once and
+installs the helper as a file of root,
 `/usr/local/libexec/py-lockkeyboard-grab` (`grabber.py` with the system's
 `/usr/bin/python3 -I` as its first line), and a polkit action whose
-`org.freedesktop.policykit.exec.path` is that file, allowed with no
-password for the active local session and with the administrator's
-otherwise. An action for `/usr/bin/python3` itself would have let any
-script run as root, so the rule names the helper alone, and an ordinary
-account cannot change a file that root owns. The installing is done by
-`install.py`, which also runs through `pkexec` as a loose file, and writes
-each file whole (a temporary file and a rename). `--uninstall-helper`
-removes both.
+`org.freedesktop.policykit.exec.path` is that file, allowed with no password
+for the active local session and with the administrator's otherwise. An
+action for `/usr/bin/python3` itself would have let any script run as root,
+so the rule names the helper alone, and an ordinary account cannot change a
+file that root owns. The installation is done by `install.py`, which also
+runs through `pkexec` as a loose file, and writes each file whole (a
+temporary file and a rename). `--uninstall-helper` removes both.
 
 The window now picks the best way it has: direct access to the devices,
 then the installed helper, then `pkexec` with the password. If the
@@ -152,19 +151,18 @@ hours at most, whatever deadline it is given.
 7. Packages and the first release
 ---------------------------------
 
-The first release, 0.1.0, follows the pattern of my other programs. The
-RPM puts the package in `/usr/share/py-lockkeyboard`, with a small
-launcher in `/usr/bin`, a menu entry with its own icon (a keyboard with a
-padlock), and, what matters most here, the helper already installed as
+The first release, 0.1.0, follows the pattern of my other programs. The RPM
+puts the package in `/usr/share/py-lockkeyboard`, with a small launcher in
+`/usr/bin`, a menu entry with its own icon (a keyboard with a padlock), and,
+what matters most here, the helper already installed as
 `/usr/libexec/py-lockkeyboard-grab` with its polkit rule. That rule has a
-file and an action of its own, apart from those of `--install-helper`,
-so that the package and a helper installed by hand never overwrite each
-other; the window prefers the helper that matches its own version, the
-package's first. The rule is written at build time by `install.py`
-itself, so that the two can't drift apart, and a test checks that the
-spec and the code name the same paths. The `%check` of the RPM runs the
-whole suite in parallel, the window tests included, in a virtual
-display.
+file and an action of its own, apart from those of `--install-helper`, so
+that the package and a helper installed by hand never overwrite each other;
+the window prefers the helper that matches its own version, the package's
+first. The rule is written at build time by `install.py` itself, so that the
+two cannot drift apart, and a test checks that the spec and the code name
+the same paths. The `%check` of the RPM runs the whole suite in parallel,
+the window tests included, in a virtual display.
 
 `tools/release.py` does the rest, in a fixed order: the tests with the
 system's Python and again in the uv environment; the RPM, signed with the
@@ -214,19 +212,18 @@ window tests with a reason if none works.
 9. The entry with the package installed
 ---------------------------------------
 
-`--install-helper` stopped as soon as it found the RPM's helper up to
-date, since the package needs no second helper; but it stopped before
-the menu entry too, so with the RPM installed it wrote none. That was a
-choice of mine, to keep the package's entry in the menu, and it was the
-wrong one: whoever runs `--install-helper` from the source wants the
-entry. In 0.2.1 it skips only the helper. The entry is written with the
-package's name, so it takes the place of the package's in the menu and
-starts the copy it was installed from, and the program says so;
-`--uninstall-helper` removes it, and the package's entry comes back.
-Four new tests run `--install-helper` and `--uninstall-helper` with a
-fake `pkexec` and a temporary data folder: with the package's helper,
-with none, with a failed installing (no entry is written then), and the
-removing.
+`--install-helper` stopped as soon as it found the RPM's helper up to date,
+since the package needs no second helper; but it stopped before the menu
+entry too, so with the RPM installed it wrote none. That was a choice of
+mine, to keep the package's entry in the menu, and it was the wrong one:
+whoever runs `--install-helper` from the source wants the entry. In 0.2.1 it
+skips only the helper. The entry is written with the package's name, so it
+takes the place of the package's in the menu and starts the copy it was
+installed from, and the program says so; `--uninstall-helper` removes it,
+and the package's entry comes back. Four new tests run `--install-helper`
+and `--uninstall-helper` with a fake `pkexec` and a temporary data folder:
+with the package's helper, with none, with an installation that fails (no
+entry is written then), and the removal.
 
 10. Large screens
 -----------------
@@ -294,32 +291,30 @@ arrived, and `upload --resume` finished it. The concept DOI is
 Testing
 -------
 
-There are 93 tests, in nine files, run in parallel by `tools/test.py`.
-They check the reading of the device list (with a real sample of my
-machine, and a second one with a laptop keyboard, an I2C and a PS/2
-touchpad, a TrackPoint, a keyboard with its own touchpad, a gaming mouse
-with a keyboard interface, a pen tablet and Bluetooth devices), the choice
-of keyboards and of their extra interfaces, that no pointer is ever taken, the
-protocol of the helper (release, end of input, deadline and new
-deadline, bad lines), that the helper runs as a loose file, the
-countdown and its laps, the translations, and the window itself, in a
-virtual display (Xvfb) with a fake helper: locking, a lap, unlocking, the
-time running out, a cancelled password and a failure of `pkexec` with
-its message, the `SHELL` given to `pkexec`, the cap of two hours, and the
-installing: the helper and the polkit rule written with their modes, the
-rule naming only the helper, the installed helper running with the
-system's Python, the removing, the choice among the three ways to lock,
-and the check of the installed version. Others check the signing of a
-release (with a throwaway key, never mine) and that the spec, the
-launcher and the versions agree with the code, that the source tarball
-keeps names that are not ASCII, and the menu entry: where it goes, its
-`Exec` quoted, its validity (`desktop-file-validate`), its removing,
-and what `--install-helper` and `--uninstall-helper` do with it. The
-window is also drawn on a second display at 192 dpi, where it must be
-twice as big, with fontconfig's dpi fixed at 96 and without it. The
-tests of `tools/zenodo.py` run its deposit against a fake Zenodo.
-The real grab, which needs
-the password and a real keyboard, is not part of the tests.
+There are 93 tests, in nine files, run in parallel by `tools/test.py`. They
+check the reading of the device list (with a real sample of my machine, and
+a second one with a laptop keyboard, an I2C and a PS/2 touchpad, a
+TrackPoint, a keyboard with its own touchpad, a gaming mouse with a keyboard
+interface, a pen tablet and Bluetooth devices), the choice of keyboards and
+of their extra interfaces, that no pointer is ever taken, the protocol of
+the helper (release, end of input, deadline and new deadline, bad lines),
+that the helper runs as a loose file, the countdown and its laps, the
+translations, and the window itself, in a virtual display (Xvfb) with a fake
+helper: locking, a lap, unlocking, the time running out, a cancelled
+password and a failure of `pkexec` with its message, the `SHELL` given to
+`pkexec`, the cap of two hours, and the installation: the helper and the
+polkit rule written with their modes, the rule naming only the helper, the
+installed helper running with the system's Python, the removal, the choice
+among the three ways to lock, and the check of the installed version. Others
+check the signing of a release (with a throwaway key, never mine) and that
+the spec, the launcher and the versions agree with the code, that the source
+tarball keeps names that are not ASCII, and the menu entry: where it goes,
+its `Exec` quoted, its validity (`desktop-file-validate`), its removal, and
+what `--install-helper` and `--uninstall-helper` do with it. The window is
+also drawn on a second display at 192 dpi, where it must be twice as big,
+with fontconfig's dpi fixed at 96 and without it. The tests of
+`tools/zenodo.py` run its deposit against a fake Zenodo. The real grab,
+which needs the password and a real keyboard, is not part of the tests.
 
 The program has 8 Python files in `src/` (about 1,200 lines) and 9 test
 files (about 1,650 lines); the tools for testing, building, releasing and

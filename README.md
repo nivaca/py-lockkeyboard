@@ -5,8 +5,8 @@ A small window that locks the keyboard for a while, so that it can be
 cleaned. While the time runs, no key reaches the desktop or any program;
 the mouse keeps working.
 
-The window shows a large countdown (30 seconds unless you choose other)
-and two buttons:
+The window shows a large countdown (30 seconds, unless you choose another
+time) and two buttons:
 
 - **+30 s** adds another lap of time;
 - **Unlock now** gives the keyboard back at once. Closing the window does
@@ -30,29 +30,30 @@ touchpad built into the same device is therefore left unlocked.
 `py-lockkeyboard --list` shows what would be locked and what is left
 free.
 
-Taking an input device needs access to `/dev/input`, which only root
-has. Only the small helper (`grabber.py`) runs with those rights, and it
-uses nothing but the standard library. The RPM installs it with a polkit
-rule, so that locking needs no password. Running from the source, install
-the helper once to lock without a password every time:
+Taking an input device needs access to `/dev/input`, which only root has.
+Only the small helper (`grabber.py`) runs with those rights, and it uses
+nothing but the standard library. The RPM installs it with a polkit rule, so
+that locking needs no password. When you run it from the source, install the
+helper once, and locking will not ask for the password each time:
 
     uv run py-lockkeyboard --install-helper
 
 This asks for the administrator password one last time, and installs two
-files: the helper, owned by root, as `/usr/local/libexec/py-lockkeyboard-grab`,
-and a polkit rule (`/usr/share/polkit-1/actions/io.github.nivaca.lockkeyboard.policy`)
-that lets the active local session run that file, and nothing else, with
-no password. It also adds a menu entry, "Lock keyboard", for your account
+files: the helper, owned by root, as
+`/usr/local/libexec/py-lockkeyboard-grab`, and a polkit rule
+(`/usr/share/polkit-1/actions/io.github.nivaca.lockkeyboard.policy`) that
+lets the active local session run that file, and nothing else, with no
+password. It also adds a menu entry, "Lock keyboard", for your account
 (`~/.local/share/applications/io.github.nivaca.lockkeyboard.desktop`, with
-its icon), which starts the program from this source folder; if the
-helper is already up to date, or the RPM's is installed, only the entry
-is added, with no password. With the RPM installed, this entry takes the
-place of the package's in the menu. `--uninstall-helper` removes all of
-them, and the package's entry comes back. After an update of the
-program, run `--install-helper` again (the program says so when the
-installed helper is from another version). Without the installed helper,
-each lock asks for the password through `pkexec`. Accounts in the `input`
-group lock directly, with neither.
+its icon), which starts the program from this source folder; if the helper
+is already up to date, or the RPM's is installed, only the entry is added,
+with no password. With the RPM installed, this entry takes the place of the
+package's in the menu. `--uninstall-helper` removes all of them, and the
+package's entry comes back. After an update of the program, run
+`--install-helper` again (the program says so when the installed helper is
+from another version). Without the installed helper, each lock asks for the
+password through `pkexec`. Accounts in the `input` group lock directly, with
+neither.
 
 The keyboard can never stay locked by mistake: the helper releases it as
 soon as the window closes or dies, and also after its own deadline
@@ -64,10 +65,10 @@ Requirements
 ------------
 
 - Linux;
-- Python 3.14 or later, with Tkinter (`python3-tkinter` on Fedora); from
-  the source, uv uses the system's Python, since the Tk of the Python
-  that uv downloads has no scalable fonts, and its text is tiny on a
-  HiDPI screen;
+- Python 3.14 or later, with Tkinter (`python3-tkinter` on Fedora); from the
+  source, uv uses the system's Python, since the Tk of the Python that uv
+  downloads has no scalable fonts, and its text is tiny on a high-resolution
+  screen;
 - polkit's `pkexec`, unless your account is in the `input` group.
 
 Installing
@@ -93,8 +94,9 @@ and, for the RPM, `sudo rpm --import RPM-GPG-KEY-py-lockkeyboard` and then
 `rpm -K py-lockkeyboard-*.rpm`.
 
 Every release since 0.2.3 is also kept on Zenodo, with the source and its
-signatures: [10.5281/zenodo.25704460](https://doi.org/10.5281/zenodo.25704460) (this DOI always leads to the
-newest version).
+signatures:
+[10.5281/zenodo.25704460](https://doi.org/10.5281/zenodo.25704460) (this DOI
+always leads to the newest version).
 
 Running it
 ----------

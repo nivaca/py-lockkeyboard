@@ -283,16 +283,16 @@ def main(argv=None) -> int:
                          "deposit it on Zenodo")
     ap.add_argument("--notes-file", metavar="FILE",
                     help="release notes (default: the version's section of CHANGELOG.md)")
-    ap.add_argument("--no-tests", action="store_true", help="don't run the tests")
+    ap.add_argument("--no-tests", action="store_true", help="do not run the tests")
     ap.add_argument("--no-copr", action="store_true",
-                    help="with --publish: don't send the build to Copr")
+                    help="with --publish: do not send the build to Copr")
     ap.add_argument("--no-zenodo", action="store_true",
-                    help="with --publish: don't deposit the release on Zenodo")
+                    help="with --publish: do not deposit the release on Zenodo")
     ap.add_argument("--zenodo-draft", action="store_true",
                     help="with --publish: leave the Zenodo deposit as a draft, to publish "
                          "later with tools/zenodo.py publish")
     ap.add_argument("-n", "--dry-run", action="store_true", help="only show the steps")
-    ap.add_argument("-y", "--yes", action="store_true", help="don't ask before starting")
+    ap.add_argument("-y", "--yes", action="store_true", help="do not ask before starting")
     return Release(ap.parse_args(argv)).run()
 
 

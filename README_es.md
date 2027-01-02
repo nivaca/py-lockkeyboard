@@ -22,7 +22,7 @@ El programa busca los teclados en `/proc/bus/input/devices` y los toma con
 `EVIOCGRAB`, del núcleo, que funciona igual en Wayland y en X11. Solo toma
 teclados de verdad (con letras y repetición de teclas), y con ellos las
 interfaces de teclas extra del mismo aparato, como las multimedia o la de
-apagado. Ratones, touchpads, trackpoints, tabletas y pantallas táctiles
+apagado. Los ratones, touchpads, trackpoints, tabletas y pantallas táctiles
 nunca se bloquean: no se toma nada que tenga ejes de movimiento, botones de
 ratón o de toque, o un manejador de ratón, ni siquiera la interfaz de un
 receptor inalámbrico que lleva la rueda del ratón. Por eso un teclado con
@@ -39,20 +39,22 @@ sola vez:
     uv run py-lockkeyboard --install-helper
 
 Esto pide la contraseña de administrador por última vez e instala dos
-archivos: el ayudante, de root, como `/usr/local/libexec/py-lockkeyboard-grab`,
-y una regla de polkit (`/usr/share/polkit-1/actions/io.github.nivaca.lockkeyboard.policy`)
-que deja a la sesión local activa correr ese archivo, y nada más, sin
-contraseña. Añade además una entrada en el menú, “Bloquear el teclado”,
-para la cuenta (`~/.local/share/applications/io.github.nivaca.lockkeyboard.desktop`,
-con su ícono), que arranca el programa desde esta carpeta del código
-fuente; si el ayudante ya está al día, o está el del RPM, solo se añade
-la entrada, sin contraseña. Con el RPM instalado, esta entrada ocupa en el
-menú el lugar de la del paquete. `--uninstall-helper` lo quita todo, y
-vuelve la entrada del paquete. Después de poner al día el
-programa hay que correr `--install-helper` otra vez (el programa lo avisa
-cuando el ayudante instalado es de otra versión). Sin el ayudante
-instalado, cada bloqueo pide la contraseña por `pkexec`. Las cuentas del
-grupo `input` bloquean directamente, sin lo uno ni lo otro.
+archivos: el ayudante, de root, como
+`/usr/local/libexec/py-lockkeyboard-grab`, y una regla de polkit
+(`/usr/share/polkit-1/actions/io.github.nivaca.lockkeyboard.policy`) que
+deja a la sesión local activa correr ese archivo, y nada más, sin
+contraseña. Añade además una entrada en el menú, “Bloquear el teclado”, para
+la cuenta
+(`~/.local/share/applications/io.github.nivaca.lockkeyboard.desktop`, con su
+ícono), que arranca el programa desde esta carpeta del código fuente; si el
+ayudante ya está al día, o está el del RPM, solo se añade la entrada, sin
+contraseña. Con el RPM instalado, esta entrada ocupa en el menú el lugar de
+la del paquete. `--uninstall-helper` lo quita todo, y vuelve la entrada del
+paquete. Después de poner al día el programa hay que correr
+`--install-helper` otra vez (el programa lo avisa cuando el ayudante
+instalado es de otra versión). Sin el ayudante instalado, cada bloqueo pide
+la contraseña por `pkexec`. Las cuentas del grupo `input` bloquean
+directamente, sin lo uno ni lo otro.
 
 El teclado no puede quedarse bloqueado por error: el ayudante lo suelta
 apenas la ventana se cierra o muere, y también al vencerse su propio plazo
@@ -64,10 +66,10 @@ Requisitos
 ----------
 
 - Linux;
-- Python 3.14 o posterior, con Tkinter (`python3-tkinter` en Fedora);
-  desde el código fuente, uv usa el Python del sistema, porque el Tk del
-  Python que baja uv no tiene fuentes escalables, y su texto sale
-  diminuto en una pantalla HiDPI;
+- Python 3.14 o posterior, con Tkinter (`python3-tkinter` en Fedora); desde
+  el código fuente, uv usa el Python del sistema, porque el Tk del Python
+  que baja uv no tiene fuentes escalables, y su texto sale diminuto en una
+  pantalla de alta resolución;
 - `pkexec`, de polkit, salvo que la cuenta esté en el grupo `input`.
 
 Instalación
@@ -79,11 +81,11 @@ En Fedora, desde Copr:
     sudo dnf install py-lockkeyboard
 
 Aparece en el menú como “Bloquear el teclado” y se corre como
-`py-lockkeyboard`. Cada versión en GitHub
+`py-lockkeyboard`. Cada versión publicada en GitHub
 (https://github.com/nivaca/py-lockkeyboard/releases) trae además el RPM, el
-código fuente y una rueda, cada uno con su firma (`.asc`), el archivo
-`SHA256SUMS` con su propia firma y la clave pública que los firmó todos,
-`RPM-GPG-KEY-py-lockkeyboard` (huella
+código fuente y una rueda (wheel), cada uno con su firma (`.asc`), el
+archivo `SHA256SUMS` con su propia firma y la clave pública que los firmó
+todos, `RPM-GPG-KEY-py-lockkeyboard` (huella
 `8187 0643 CA22 1AF9 0C30 554E BE68 32CD 3599 4948`). Para comprobarlos:
 
     gpg --import RPM-GPG-KEY-py-lockkeyboard
@@ -94,8 +96,9 @@ y, para el RPM, `sudo rpm --import RPM-GPG-KEY-py-lockkeyboard` y luego
 `rpm -K py-lockkeyboard-*.rpm`.
 
 Desde la 0.2.3, cada versión se guarda también en Zenodo, con el código
-fuente y sus firmas: [10.5281/zenodo.25704460](https://doi.org/10.5281/zenodo.25704460) (este DOI lleva
-siempre a la versión más reciente).
+fuente y sus firmas:
+[10.5281/zenodo.25704460](https://doi.org/10.5281/zenodo.25704460) (este DOI
+lleva siempre a la versión más reciente).
 
 Cómo correrlo
 -------------
